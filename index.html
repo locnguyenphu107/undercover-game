@@ -323,6 +323,23 @@ textarea.field { display: block; resize: vertical; font-size: 16px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* ---------- rules ---------- */
+.rulesbtn { margin-top: 8px; }
+.guide { max-width: 680px; }
+.guide p, .guide .bullets li { overflow-wrap: anywhere; }
+.guide > p { margin-bottom: 8px; }
+.bullets { list-style: disc; padding-left: 20px; margin-bottom: 8px; }
+.bullets li { padding: 3px 0; }
+.bullets li::marker { color: var(--accent-text); }
+.rolerow { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.rolerow .art { width: 64px; }
+.rolerow b { font: 800 20px/1.2 var(--display); font-stretch: condensed; }
+.roletable { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+.roletable li { display: flex; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--soft); font-size: 15px; white-space: nowrap; }
+.roletable span { color: var(--muted); }
+.guidefoot { padding-top: 16px; }
+@media (min-width: 700px) { .roletable { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 </style>
 <script>try{var s=JSON.parse(localStorage.getItem('undercover.v1'));if(s&&s.theme==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <meta name="robots" content="noindex">
@@ -690,6 +707,147 @@ globalThis.ART = (() => {
 
 </script>
 <script>
+// Text of the rules screen. A string is a paragraph, an array is a list, {art} is a role row, {table} is the role table.
+// Keep it in step with src/rules.js. Entries marked adult are left out of the family build.
+globalThis.GUIDE = {
+  vi: [
+    { h: 'Tóm tắt', body: [
+      'Mỗi người nhận một từ bí mật. Dân có chung một từ, Imposter có từ gần giống, Mũ trắng không có từ nào. Lần lượt tả từ của mình, rồi cả bàn vote loại người đáng nghi.',
+      'Chỉ cần một điện thoại, từ 3 đến 30 người.'
+    ] },
+    { h: 'Ba phe', body: [
+      { art: 'civ', text: 'Phe đông nhất. Tìm ra và loại hết Imposter.' },
+      { art: 'imp', text: 'Có từ khác với Dân. Trà trộn và sống sót tới khi số Imposter bằng số Dân.' },
+      { art: 'white', text: 'Không có từ, nên luôn biết vai mình. Nghe người khác tả để đoán ra từ của Dân.' },
+      'Khi bật Giấu vai (có sẵn), Dân và Imposter chỉ thấy từ chứ không biết mình phe nào. Nghe mọi người tả rồi tự đoán.'
+    ] },
+    { h: 'Chuẩn bị', body: [[
+      'Nhập tên mọi người, mỗi tên là một thẻ bài.',
+      'Dùng số vai gợi ý hoặc tự chỉnh.',
+      'Chọn chủ đề, hoặc để Ngẫu nhiên. Khi ngẫu nhiên, tên chủ đề được giấu tới cuối ván.',
+      'Bấm Chia bài rồi chuyền máy. Đúng tên mình thì chạm để lật, nhớ từ, bấm nút để úp lại và chuyền tiếp.',
+      'Có người không biết từ thì bấm Đổi từ để chia lại.'
+    ]] },
+    { h: 'Một vòng chơi', body: [[
+      'App chọn ngẫu nhiên người mở đầu, không bao giờ là Mũ trắng. Sau đó đi theo chiều kim đồng hồ.',
+      'Tới lượt, mỗi người tả từ của mình bằng một câu ngắn. Đủ rõ để đồng đội tin, đủ mơ hồ để phe kia không đoán ra.',
+      'Hết vòng, cả bàn bàn luận rồi vote. App không đếm giờ, bàn tự quyết.',
+      'Chưa ai thắng thì chơi vòng tiếp theo.'
+    ]] },
+    { h: 'Vote', body: [[
+      'Đếm 3, 2, 1 rồi cùng chỉ tay. Ai bị chỉ nhiều nhất thì bị loại.',
+      'Hoà thì vote lại giữa những người hoà. Vẫn hoà thì vòng đó không ai bị loại.',
+      'Trên máy: chạm thẻ người đó, bấm Vote loại người này, rồi xác nhận.',
+      'App lật vai của người bị loại nhưng không lộ từ. Người bị loại cũng đừng nói từ của mình ra.',
+      'Bấm nhầm thì dùng Hoàn tác.'
+    ]] },
+    { h: 'Mũ trắng đoán từ', body: [
+      'Chỉ Mũ trắng được đoán, và chỉ khi bị vote loại.',
+      [
+        'Đưa máy cho Mũ trắng tự gõ, đừng nói to để Imposter khỏi nghe được.',
+        'Đoán một lần, phải đúng từ của Dân. Không cần gõ hoa hay gõ dấu, nhưng đã gõ dấu thì phải đúng dấu.',
+        'Đúng: Mũ trắng thắng một mình. Sai: ván chơi tiếp và từ vẫn được giữ kín.'
+      ]
+    ] },
+    { h: 'Ai thắng', body: [
+      { art: 'civ', text: 'Thắng khi loại hết Imposter.' },
+      { art: 'imp', text: 'Thắng khi số Imposter còn lại bằng số Dân còn lại. Mũ trắng không tính vào số này.' },
+      { art: 'white', text: 'Thắng khi bị loại mà đoán đúng từ của Dân.' },
+      'Nếu bật Diệt sạch mũ trắng: Dân phải loại cả Imposter lẫn Mũ trắng mới thắng. Hết Imposter mà Mũ trắng sống tới lúc chỉ còn 1 Dân thì Mũ trắng thắng. Nếu có nhiều Mũ trắng thì tính khi số Mũ trắng bằng số Dân.'
+    ] },
+    { h: 'Xem lại thẻ', body: [[
+      'Quên từ: chỉ hiện từ, không lộ vai.',
+      'Xem lén: hiện cả vai và từ, dành cho người đã bị loại hoặc người ngồi ngoài. Không tính là chết.',
+      'Cả hai đều phải giữ tay để xem, thả ra là úp lại.'
+    ]] },
+    { h: 'Luật tại bàn', body: [[
+      'Không nói ra từ của mình, một phần của từ, hay từ đó bằng tiếng khác.',
+      'Không lặp lại y nguyên câu người khác đã tả.',
+      'Không cho người khác xem thẻ của mình.',
+      'Khi chỉ còn 3 người, nên cho mỗi người tả 2 lượt rồi mới vote.'
+    ]] },
+    { h: 'Số vai gợi ý', body: ['Thứ tự: Dân / Imposter / Mũ trắng. Bảng này được chạy thử bằng máy để không phe nào quá lép vế, nhưng bàn nào cũng khác, cứ chỉnh theo ý mình.', { table: true }] },
+    { h: 'Mẹo', body: [[
+      'Vòng đầu nên tả rộng. Tả quá chi tiết là chỉ điểm cho Mũ trắng.',
+      'Thấy câu tả của mọi người cứ lệch với từ của mình thì có thể bạn chính là Imposter. Đổi giọng theo họ.',
+      'Mũ trắng nên mượn ý của người nói trước và để ý những chi tiết được nhắc lại nhiều lần.'
+    ]] },
+    { h: 'Thêm từ của bạn', body: [
+      'Ở màn hình cài đặt, bấm Từ của bạn để tự gõ, dán từ, hoặc copy câu lệnh nhờ AI viết. Từ thêm vào chỉ nằm trên máy này.',
+      { adult: true, text: 'Chủ đề 18+ luôn tắt sẵn. Chỉ bật khi cả bàn đều đủ 18 tuổi và thấy thoải mái.' }
+    ] }
+  ],
+  en: [
+    { h: 'In short', body: [
+      'Everyone gets a secret word. Civilians share one word, Impostors have a similar one, and Mr. White has none. Take turns describing your word, then vote out whoever sounds suspicious.',
+      'You need one phone and 3 to 30 players.'
+    ] },
+    { h: 'The three sides', body: [
+      { art: 'civ', text: 'The largest side. Find the Impostors and vote them all out.' },
+      { art: 'imp', text: 'Has a different word. Blend in and survive until Impostors equal Civilians.' },
+      { art: 'white', text: 'Has no word, so always knows the role. Listen and work out the Civilians\' word.' },
+      'With Hidden roles on (the default), Civilians and Impostors see only a word, not their side. Listen to the others and work it out.'
+    ] },
+    { h: 'Setting up', body: [[
+      'Enter everyone\'s name. Each name becomes a card.',
+      'Keep the suggested roles or change them.',
+      'Pick categories, or leave it on Random. Random hides the category until the end.',
+      'Tap Deal cards and pass the phone. On your name, tap to flip, remember your word, then tap the button to hide it and pass it on.',
+      'If someone does not know their word, tap New words to deal again.'
+    ]] },
+    { h: 'A round', body: [[
+      'The app picks a random player to start, never Mr. White. Then go clockwise.',
+      'On your turn, describe your word in one short sentence. Clear enough for your side to trust you, vague enough that the others cannot guess it.',
+      'After everyone has spoken, discuss and vote. There is no timer, the table decides.',
+      'If nobody has won, play another round.'
+    ]] },
+    { h: 'Voting', body: [[
+      'Count 3, 2, 1 and point together. The player with the most votes is out.',
+      'On a tie, vote again between the tied players. If it is still a tie, nobody is out this round.',
+      'On the phone: tap that player\'s card, tap Vote this player out, then confirm.',
+      'The app reveals the role but not the word. Players who are out should keep their word secret too.',
+      'Wrong tap? Use Undo.'
+    ]] },
+    { h: 'Mr. White\'s guess', body: [
+      'Only Mr. White may guess, and only after being voted out.',
+      [
+        'Hand over the phone and let them type it. Do not say it, or the Impostors will hear.',
+        'One guess, and it must be the Civilians\' exact word. Capital letters do not matter.',
+        'Right: Mr. White wins alone. Wrong: the game goes on and the word stays secret.'
+      ]
+    ] },
+    { h: 'Who wins', body: [
+      { art: 'civ', text: 'Win when every Impostor is out.' },
+      { art: 'imp', text: 'Win when the Impostors left equal the Civilians left. Mr. White is not counted.' },
+      { art: 'white', text: 'Wins by guessing the Civilians\' word after being voted out.' },
+      'With Eliminate Mr. White too on: Civilians must vote out the Impostors and Mr. White. If the Impostors are gone and Mr. White survives until only 1 Civilian is left, Mr. White wins. With several Mr. Whites, they win when they equal the Civilians.'
+    ] },
+    { h: 'Checking a card', body: [[
+      'Forgot my word: shows the word only, never the role.',
+      'Peek: shows the role and the word, for players who are out or people watching. Nobody is eliminated.',
+      'Both need you to press and hold. Let go to hide.'
+    ]] },
+    { h: 'Table rules', body: [[
+      'Do not say your word, part of it, or its translation.',
+      'Do not repeat someone else\'s description word for word.',
+      'Do not show your card to anyone.',
+      'With 3 players left, let everyone describe twice before the vote.'
+    ]] },
+    { h: 'Suggested roles', body: ['Order: Civilians / Impostors / Mr. White. These were tested by simulation so that no side is too weak, but every table is different, so change them as you like.', { table: true }] },
+    { h: 'Tips', body: [[
+      'Stay broad in the first round. Too much detail helps Mr. White.',
+      'If the other descriptions keep missing your word, you may be the Impostor. Start sounding like them.',
+      'Mr. White should borrow ideas from earlier players and notice details that keep coming back.'
+    ]] },
+    { h: 'Your own words', body: [
+      'On the setup screen, tap Your words to type or paste pairs, or copy a prompt for an AI. They stay on this phone.',
+      { adult: true, text: '18+ categories are off by default. Turn them on only if everyone is 18 or older and fine with it.' }
+    ] }
+  ]
+};
+
+</script>
+<script>
 (() => {
 'use strict';
 
@@ -697,6 +855,7 @@ const R = globalThis.Rules;
 const P = globalThis.Pack;
 const ART = globalThis.ART || {};
 const WORDS = globalThis.WORDS || [];
+const FAMILY = !!globalThis.FAMILY; // the build without 18+ (see build.mjs)
 const KEY = 'undercover.v1';
 const MAX_PLAYERS = 30;
 const LOCK_MS = 450;
@@ -722,7 +881,7 @@ const T = {
     adult: 'Chủ đề 18+', adultNote: 'Nhậu nhẹt, tình ái, joke người lớn.',
     adultTitle: 'Bật chủ đề 18+?', adultBody: 'Có cả joke tình dục. Chỉ bật khi cả bàn đều đủ 18 tuổi và thấy thoải mái.',
     adultOk: 'Cả bàn đủ 18', cancel: 'Thôi',
-    options: 'Luật chơi', hide: 'Giấu vai', hideNote: 'Dân và Imposter không biết mình phe nào.',
+    options: 'Tuỳ chọn', rules: 'Luật chơi', rulesLong: 'Cách chơi và luật đầy đủ', people: 'Người', hide: 'Giấu vai', hideNote: 'Dân và Imposter không biết mình phe nào.',
     kill: 'Diệt sạch mũ trắng', killNote: 'Dân phải loại cả Mũ trắng mới thắng.',
     deal: 'Chia bài', lang: 'Ngôn ngữ', toDark: 'Chuyển nền tối', toLight: 'Chuyển nền sáng',
     swap: 'Đổi từ', swapTitle: 'Đổi cặp từ?', swapBody: 'Chia lại từ thẻ đầu tiên.', swapOk: 'Đổi',
@@ -760,6 +919,7 @@ const T = {
     line: (n, why) => `Dòng ${n}: ${why}`,
     why: { format: 'cần đúng 2 từ, cách nhau bằng dấu /', same: 'hai từ giống hệt nhau' },
     hidden18: 'Bộ 18+ đang bị ẩn. Bật "Chủ đề 18+" thì mới chơi được.',
+    no18: 'Bản này không có 18+, nên bộ 18+ không được thêm.',
     otherLang: 'Bộ tiếng Anh chỉ hiện khi chuyển app sang EN.',
     loaded: 'Đã nạp', none: 'Chưa có bộ từ riêng.', pairs: n => `${n} cặp`,
     show: 'Hiện từ (lộ từ)', hideWords: 'Ẩn từ', del: 'Xoá',
@@ -787,7 +947,7 @@ const T = {
     adult: '18+ categories', adultNote: 'Drinking, dating, adult jokes.',
     adultTitle: 'Turn on 18+?', adultBody: 'Includes sexual jokes. Only if everyone at the table is 18 or older and fine with it.',
     adultOk: 'We are all 18+', cancel: 'Cancel',
-    options: 'House rules', hide: 'Hidden roles', hideNote: 'Civilians and Impostors do not know their side.',
+    options: 'Options', rules: 'Rules', rulesLong: 'How to play and full rules', people: 'Players', hide: 'Hidden roles', hideNote: 'Civilians and Impostors do not know their side.',
     kill: 'Eliminate Mr. White too', killNote: 'Civilians must also vote out Mr. White to win.',
     deal: 'Deal cards', lang: 'Language', toDark: 'Switch to dark', toLight: 'Switch to light',
     swap: 'New words', swapTitle: 'Change the words?', swapBody: 'Dealing restarts from the first card.', swapOk: 'Change',
@@ -825,6 +985,7 @@ const T = {
     line: (n, why) => `Line ${n}: ${why}`,
     why: { format: 'needs exactly 2 words separated by /', same: 'both words are the same' },
     hidden18: 'The 18+ set is hidden. Turn on "18+ categories" to play it.',
+    no18: 'This version has no 18+, so 18+ sets were not added.',
     otherLang: 'Vietnamese sets only show when the app is set to VI.',
     loaded: 'Loaded', none: 'No sets of your own yet.', pairs: n => `${n} pair${n === 1 ? '' : 's'}`,
     show: 'Show words (spoiler)', hideWords: 'Hide words', del: 'Delete',
@@ -844,6 +1005,7 @@ const ICONS = {
   card: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9.5 9.5a2.5 2.5 0 113.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
   vote: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
   undo: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 010 10h-3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 115 .9c-.4 1.300-2.500 1.600-2.500 3.300M12 16.800h.01"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>',
@@ -864,7 +1026,7 @@ let storageOK = true;
 try { localStorage.setItem(KEY + '.probe', '1'); localStorage.removeItem(KEY + '.probe'); } catch (e) { storageOK = false; }
 let S = load();
 let L = T[S.lang];
-let view = null; // 'words' while the custom-words screen is open; never saved
+let view = null; // 'words' or 'rules' while that screen is open; never saved
 
 function load() {
   const d = DEFAULTS();
@@ -1076,10 +1238,10 @@ function render() {
   L = T[S.lang];
   document.documentElement.lang = S.lang;
   const g = S.game;
-  const screen = !g ? (view || 'setup') : g.phase === 'deal' ? 'deal' : S.revealId != null ? 'reveal'
+  const screen = view === 'rules' ? 'rules' : !g ? (view || 'setup') : g.phase === 'deal' ? 'deal' : S.revealId != null ? 'reveal'
     : S.guessResult != null ? 'guessed' : g.phase === 'guess' ? 'guess' : g.phase === 'over' ? 'result' : 'play';
   app.dataset.screen = screen;
-  app.replaceChildren(...{ setup, words, deal, play, reveal, guess, guessed, result }[screen]());
+  app.replaceChildren(...{ setup, words, rules, deal, play, reveal, guess, guessed, result }[screen]());
   window.scrollTo(0, 0);
   fitAll();
   wake();
@@ -1203,7 +1365,7 @@ function setup() {
   }
 
   const option = (label, note, key) => toggle(label, note, S[key], set => { S[key] = !S[key]; set(S[key]); save(); });
-  const adultSwitch = toggle(L.adult, L.adultNote, S.adult, set => {
+  const adultSwitch = !FAMILY && toggle(L.adult, L.adultNote, S.adult, set => {
     const apply = v => { S.adult = v; set(v); save(); drawCats(); drawStart(); };
     if (S.adult) apply(false);
     else confirmBox(L.adultTitle, L.adultBody, L.adultOk, L.cancel, () => apply(true));
@@ -1219,6 +1381,7 @@ function setup() {
       h('div', { class: 'seg', role: 'group', 'aria-label': L.lang }, ['vi', 'en'].map(l =>
         h('button', { type: 'button', 'aria-pressed': String(S.lang === l), onclick: () => { S.lang = l; save(); render(); } }, l.toUpperCase()))),
       iconBtn(dark ? 'sun' : 'moon', dark ? L.toLight : L.toDark, () => { S.theme = dark ? 'light' : 'dark'; save(); applyTheme(); render(); })),
+    btn([icon('help'), L.rulesLong], 'wide rulesbtn', openRules),
     h('div', { class: 'cols' },
       h('section', null,
         h('h2', null, L.players, countEl),
@@ -1252,7 +1415,31 @@ function closeWords() {
     if (history.state && history.state.uc === 'words') return history.back();
   } catch (e) { /* sandbox */ }
   view = null;
+  try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* sandbox */ }
   render();
+}
+
+/* ---------- rules ---------- */
+
+function openRules() {
+  view = 'rules';
+  pushWords();
+  render();
+}
+function rules() {
+  const row = b => h('div', { class: 'rolerow' }, art(b.art), h('div', null, h('b', null, L[b.art]), h('p', null, b.text)));
+  const table = () => h('ul', { class: 'roletable' }, Array.from({ length: MAX_PLAYERS - 2 }, (_, i) => {
+    const r = R.suggestRoles(i + 3);
+    return h('li', null, h('span', null, `${i + 3} ${L.people.toLowerCase()}`), h('b', null, `${r.civ}/${r.imp}/${r.white}`));
+  }));
+  const block = b => typeof b === 'string' ? h('p', null, b)
+    : Array.isArray(b) ? h('ul', { class: 'bullets' }, b.map(x => h('li', null, x)))
+    : b.art ? row(b) : b.table ? table() : b.adult && FAMILY ? null : h('p', null, b.text);
+  return [
+    h('header', { class: 'top' }, iconBtn('back', L.back, closeWords), h('h1', null, L.rules)),
+    ...globalThis.GUIDE[S.lang].map(s => h('section', { class: 'guide' }, h('h2', null, s.h), s.body.map(block))),
+    h('footer', { class: 'stack guidefoot' }, btn(L.back, 'primary big', closeWords))
+  ];
 }
 
 /* Copies text; where the clipboard is refused, leaves it selected in the box for a manual copy. */
@@ -1287,11 +1474,14 @@ function words() {
 
   function add() {
     const parsed = P.parse(area.value, { lang: S.lang });
+    const blocked = FAMILY && parsed.categories.some(c => c.adult);
+    if (blocked) parsed.categories = parsed.categories.filter(c => !c.adult);
     const merged = P.merge(S.custom, parsed.categories, WORDS);
     if (merged.added) { S.custom = merged.categories; save(); area.value = ''; }
     const lines = [];
     if (merged.added || merged.duplicates) lines.push(h('p', { class: 'note' }, L.added(merged.added, merged.duplicates)));
-    else if (!parsed.errors.length) lines.push(h('p', { class: 'msg' }, L.nothing));
+    else if (!parsed.errors.length && !blocked) lines.push(h('p', { class: 'msg' }, L.nothing));
+    if (blocked) lines.push(h('p', { class: 'msg' }, L.no18));
     if (merged.added && parsed.categories.some(c => c.adult) && !S.adult) lines.push(h('p', { class: 'msg' }, L.hidden18));
     if (merged.added && parsed.categories.some(c => c.lang !== S.lang)) lines.push(h('p', { class: 'msg' }, L.otherLang));
     if (merged.added && !storageOK) lines.push(h('p', { class: 'msg' }, L.noStore));
@@ -1337,7 +1527,7 @@ function words() {
       h('div', { class: 'formrow' },
         h('label', { for: 'topic' }, L.topic, topic),
         h('label', { for: 'qty', class: 'qtylabel' }, L.qty, qty)),
-      toggle(L.adultPack, L.adultPackNote, false, set => { adultPack = !adultPack; set(adultPack); }),
+      !FAMILY && toggle(L.adultPack, L.adultPackNote, false, set => { adultPack = !adultPack; set(adultPack); }),
       btn(L.copyPrompt, 'wide', () => copyText(P.prompt({
         lang: S.lang, topic: topic.value.trim(), count: Math.min(200, Math.max(1, parseInt(qty.value, 10) || 30)), adult: adultPack
       }), promptNote, promptFallback, L.copied)),
@@ -1432,6 +1622,7 @@ function play() {
   return [
     h('header', { class: 'top' },
       iconBtn('back', L.quit, askQuit),
+      iconBtn('help', L.rules, openRules),
       h('div', { class: 'top-mid' }, h('span', { class: 'muted' }, catLine())),
       g.history.length ? btn([icon('undo'), L.undo], 'small', undo) : h('span', { class: 'spacer' })),
     h('div', { class: 'starter' },
@@ -1625,6 +1816,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', () =
 
 applyTheme();
 if (S.game) enterGame();
+if (['#luat', '#rules'].includes(location.hash)) view = 'rules'; // link straight to the rules
 try { render(); } catch (e) { quitGame(); } // a damaged saved game must not lock the app
 })();
 
