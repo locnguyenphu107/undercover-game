@@ -1,0 +1,1634 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e6e6e9">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Undercover">
+<title>Undercover</title>
+<meta name="claude:search" content="Undercover, a party word game (also known as Mr. White, Imposter or spy word game) played by passing one phone around the table. Enter names, deal secret word cards, vote players out and reveal Civilians, Impostors and Mr. White. Vietnamese and English word pairs, optional 18+ categories, and your own word lists. Flat, bold playing-card look with hat-pattern card backs.">
+<style>
+:root {
+  --bg: #e6e6e9;
+  --surface: #fdfdfc;
+  --ink: #17151c;
+  --muted: #4a4754;
+  --line: #17151c;
+  --soft: #bab8c2;
+  --accent: #c8322b;
+  --accent-text: #ad251f;
+  --on-accent: #ffffff;
+  --navy: #1d3a5f;
+  --amber: #e9a92f;
+  --straw: #f3e2b3;
+  --shadow: #17151c;
+  /* Avenir Next Condensed and Arial Narrow lack many Vietnamese letters; keep them out. */
+  --display: "Roboto Condensed", "sans-serif-condensed", "HelveticaNeue-CondensedBold", system-ui, sans-serif;
+  /* The one card back: rows of the spy's hat, used for every hidden card. */
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cdefs%3E%3Cg id='h'%3E%3Cpath fill='%2317151c' d='M30 100c22-16 44-14 50-16 4-34 10-58 26-60 8-1 10 5 16 5s10-6 18-4c14 3 18 28 21 59 8 2 28 0 49 16 4 4 0 9-6 10-50 14-118 14-168 0-6-1-10-6-6-10z'/%3E%3Cpath fill='%23e9a92f' d='M80 84c26 8 56 8 81 0l-2-17c-24 7-52 7-77 0z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23h' transform='translate(-2 2) scale(.15)'/%3E%3Cuse href='%23h' transform='translate(26 30) scale(.15)'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #17151c;
+  --surface: #25222e;
+  --ink: #f4f1ea;
+  --muted: #b4b0c0;
+  --line: #908ba0;
+  --soft: #45404f;
+  --accent-text: #ff7d70;
+  --shadow: #000000;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, textarea { font: inherit; color: inherit; touch-action: manipulation; }
+button { cursor: pointer; background: none; border: 0; }
+button:disabled { cursor: default; opacity: .4; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; }
+ul { list-style: none; }
+
+#app {
+  max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.display, h1, h2 { font-family: var(--display); font-weight: 800; font-stretch: condensed; line-height: 1.22; }
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.art { display: block; flex: none; overflow: hidden; border-radius: 8px; aspect-ratio: 4 / 5; }
+.art svg { display: block; width: 100%; height: 100%; }
+.muted, .hint { color: var(--muted); }
+.hint { font-size: 14px; }
+.center { text-align: center; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+  min-height: 48px; padding: 8px 16px; border: 2px solid var(--line); border-radius: 8px;
+  background: var(--surface); font-weight: 700; text-align: center; overflow-wrap: anywhere;
+}
+.btn:active:not(:disabled) { transform: translateY(2px); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--shadow); box-shadow: 0 4px 0 var(--shadow); }
+.btn.big { width: 100%; min-height: 58px; font: 800 22px/1.25 var(--display); font-stretch: condensed; }
+.btn.wide { width: 100%; }
+.btn.small { min-height: 44px; padding: 4px 12px; font-size: 14px; }
+.btn.small .icon { width: 18px; height: 18px; }
+.btn.quiet { min-height: 44px; border-color: transparent; background: none; color: var(--muted); }
+.iconbtn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 8px; }
+
+.top { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.top h1 { flex: 1; min-width: 0; font-size: 30px; text-transform: uppercase; }
+.top-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; }
+.spacer { width: 44px; }
+.progress { font: 800 20px/1.2 var(--display); }
+
+.seg { display: flex; border: 2px solid var(--line); border-radius: 8px; }
+.seg button { min-width: 44px; min-height: 44px; font-weight: 800; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline-offset: -5px; }
+
+/* setup */
+section { border-top: 3px solid var(--line); margin-top: 16px; padding-top: 8px; }
+h2 { font-size: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.count { font-size: 18px; color: var(--muted); }
+.field { width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 17px; }
+.field::placeholder { color: var(--muted); }
+.addform, .editform { display: flex; gap: 8px; }
+.msg { color: var(--accent-text); font-weight: 700; font-size: 14px; margin: 4px 0; }
+.msg:empty, .note:empty { display: none; }
+.note { font-weight: 700; font-size: 14px; margin: 8px 0; }
+.names { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.names .name { display: flex; max-width: 100%; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); }
+.name-edit { display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 4px 2px 4px 10px; text-align: left; font-weight: 700; }
+.name-edit span { overflow-wrap: anywhere; }
+.name-edit i { font: normal 800 14px var(--display); color: var(--muted); }
+.name-del { color: var(--muted); }
+.names .editing { width: 100%; }
+
+.stepper { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--soft); }
+.stepper .label { flex: 1; font-weight: 700; }
+.stepbtn { border: 2px solid var(--line); background: var(--surface); }
+.stepper output { min-width: 40px; text-align: center; font: 800 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.stepper.role-imp > .icon { color: var(--accent-text); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 2px solid var(--line); border-radius: 22px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.chip small { font-size: 11px; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 3px; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chips + .hint { margin-top: 8px; }
+
+.switch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; text-align: left; }
+.switch-text { flex: 1; display: flex; flex-direction: column; }
+.switch small { color: var(--muted); font-size: 14px; }
+.knob { width: 52px; height: 30px; flex: none; border: 2px solid var(--line); border-radius: 16px; position: relative; background: var(--surface); }
+.knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--line); transition: transform .15s; }
+.switch[aria-checked="true"] .knob { background: var(--accent); }
+.switch[aria-checked="true"] .knob::after { transform: translateX(22px); background: var(--on-accent); }
+
+.bar { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 max(8px, env(safe-area-inset-bottom)); background: var(--bg); display: flex; flex-direction: column; gap: 8px; z-index: 1; }
+#app[data-screen="setup"], #app[data-screen="result"] { padding-bottom: 0; }
+[data-screen="setup"] .bar { border-top: 3px solid var(--line); margin-top: 16px; }
+
+/* custom words */
+[data-screen="words"] .top h1 { font-size: 26px; }
+textarea.field { display: block; resize: vertical; font-size: 16px; }
+.formrow { display: flex; gap: 8px; align-items: flex-end; }
+.formrow label { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; }
+.formrow .qtylabel { flex: 0 0 84px; }
+.example { font: 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; border-left: 4px solid var(--amber); padding: 2px 10px; margin: 6px 0 8px; }
+.copybox { margin-top: 6px; }
+.addrow { margin-top: 10px; }
+.badlines li { margin-bottom: 8px; font-size: 14px; }
+.badlines code { display: block; font-family: ui-monospace, Menlo, monospace; color: var(--muted); overflow-wrap: anywhere; }
+.pack { border-bottom: 1px solid var(--soft); padding: 8px 0; }
+.pack-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; overflow-wrap: anywhere; }
+.pack-head b { font-size: 18px; }
+.pack-head small { color: var(--muted); font-size: 14px; }
+.pack-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pairlist { margin-top: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.packs + .stack { margin-top: 12px; }
+
+/* cards */
+.noselect, .noselect * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cardback { background: var(--pattern) center / 56px 56px, var(--navy); }
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 12px 0; }
+/* The deal screen is exactly one visible screen tall, so Next is never below the fold. */
+#app[data-screen="deal"] { height: 100vh; height: 100dvh; min-height: 0; }
+.card {
+  width: min(100%, 340px); height: 100%; max-height: 500px; min-height: 220px;
+  border: 3px solid var(--shadow); border-radius: 18px; box-shadow: 0 8px 0 var(--shadow);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px;
+}
+.card.cardback { box-shadow: inset 0 0 0 7px var(--navy), inset 0 0 0 10px var(--amber), 0 8px 0 var(--shadow); }
+.plate { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 14px 10px; background: var(--straw); color: #17151c; border: 3px solid #17151c; border-radius: 10px; }
+.plate small { color: #3d3a45; font-size: 15px; }
+.who { display: block; width: 100%; font-size: 46px; max-height: 2.5em; }
+.action { font-weight: 800; color: #ad251f; }
+.face { background: var(--surface); position: relative; gap: 14px; animation: flip .18s ease-out; }
+.face::before { content: ""; position: absolute; inset: 8px; border: 2px solid var(--soft); border-radius: 10px; pointer-events: none; }
+.who-small { position: absolute; top: 18px; left: 22px; right: 22px; font-weight: 700; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.face-label { font-size: 16px; font-weight: 700; color: var(--muted); }
+.word { display: block; width: 100%; font-size: 58px; max-height: 3.7em; }
+.face-note { font-size: 15px; color: var(--muted); }
+@keyframes flip { from { transform: scaleX(.08); } to { transform: scaleX(1); } }
+.dealfoot { min-height: 76px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; text-align: center; }
+
+/* play */
+.starter { margin: 8px 0; padding: 8px 14px; background: #17151c; color: var(--straw); border: 2px solid var(--amber); border-radius: 10px; text-align: center; overflow-wrap: anywhere; }
+.starter strong { font-size: 34px; }
+.starter p span { font-size: 18px; font-weight: 700; }
+.starter small { display: block; font-size: 13px; }
+.counts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; font-size: 14px; margin-bottom: 10px; }
+.counts > span { color: var(--muted); }
+.counts b { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.counts .icon { width: 18px; height: 18px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; }
+.grid li { display: flex; min-width: 0; }
+.pcard { width: 100%; min-width: 0; min-height: 84px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 7px; border: 2px solid var(--shadow); border-radius: 9px; box-shadow: 0 4px 0 var(--shadow); }
+.pcard .pname { width: 100%; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.pcard.cardback .pname { background: var(--straw); color: #17151c; border: 1.5px solid #17151c; border-radius: 5px; padding: 4px 3px; }
+.pcard.out { background: transparent; border-style: dashed; border-color: var(--line); box-shadow: none; }
+.pcard.out .art { width: 40px; border-radius: 5px; }
+.pcard.out .pname { font-size: 15px; color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+.pcard.out .rolename { font-weight: 800; font-size: 12px; line-height: 1.2; }
+.pcard.out.role-imp { border-color: var(--accent); }
+.pcard.out.role-imp .rolename { color: var(--accent-text); }
+.roletag { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 13px; white-space: nowrap; }
+.roletag .icon { width: 18px; height: 18px; }
+.roletag.role-imp { color: var(--accent-text); }
+.tip { margin-top: 14px; }
+
+/* overlay */
+.scrim { position: fixed; inset: 0; background: #0b0a0fbd; z-index: 10; display: flex; justify-content: center; }
+.scrim-dialog { align-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.scrim-sheet { align-items: flex-end; }
+.dialog, .sheet { background: var(--bg); border: 3px solid var(--line); width: 100%; max-width: 420px; max-height: 100%; overflow: auto; overscroll-behavior: contain; }
+.dialog { border-radius: 14px; padding: 18px; }
+.dialog p { margin: 6px 0 18px; }
+.dialog h2 { justify-content: flex-start; overflow-wrap: anywhere; }
+.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sheet { max-width: 520px; max-height: calc(100vh - env(safe-area-inset-top)); max-height: calc(100dvh - env(safe-area-inset-top)); border-width: 3px 3px 0; border-radius: 18px 18px 0 0; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.sheet > * { flex: none; }
+.sheet-head { display: flex; align-items: center; gap: 8px; }
+.sheet-head h2 { flex: 1; min-width: 0; display: block; font-size: 30px; max-height: 2.6em; }
+.sheet hr { border: 0; border-top: 3px dotted var(--soft); margin: 6px 0; }
+.action-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 8px 14px; border-radius: 10px; text-align: left; }
+.action-row span { display: flex; flex-direction: column; }
+.action-row b { font-size: 17px; }
+.action-row small { font-size: 13px; }
+.action-row.forgot { border: 2px solid var(--line); background: var(--surface); }
+.action-row.peek { border: 2px dashed var(--line); }
+.action-row.forgot small, .action-row.peek small { color: var(--muted); }
+.action-row.vote { border: 2px solid var(--shadow); background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 0 var(--shadow); margin-bottom: 4px; }
+.deadline { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.deadline .roletag { font-size: 20px; }
+.holdbox { display: flex; flex-direction: column; gap: 10px; }
+.peekview { height: 170px; }
+.peekback, .peekface { height: 100%; border: 3px solid var(--shadow); border-radius: 12px; }
+.peekface { background: var(--surface); display: flex; justify-content: center; align-items: center; text-align: center; gap: 12px; padding: 8px 12px; }
+.peekface .art { width: 112px; }
+.peektext { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.peekface .word { font-size: 42px; max-height: 2.6em; }
+.peekface .roletag { font-size: 18px; }
+.holdpad { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.holdpad small { color: var(--muted); }
+.holdpad.held { background: var(--ink); color: var(--bg); }
+.holdpad.held small { color: var(--bg); }
+
+/* reveal, guess, result */
+.center-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 16px; padding: 12px 0; }
+.center-screen h1, .guessform h1 { width: 100%; font-size: 34px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.rolecard { width: min(100%, 260px, 34vh); width: min(100%, 260px, 34dvh); min-width: 190px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; background: var(--surface); border: 3px solid var(--shadow); border-radius: 18px; box-shadow: 0 8px 0 var(--shadow); }
+.rolecard .art { width: 100%; }
+.rolecard .word { font-size: 40px; }
+.rolecard.role-imp { border-color: var(--accent); }
+.flip { animation: flip .3s ease-out; }
+.minicard { width: 90px; height: 126px; border: 3px solid var(--shadow); border-radius: 10px; box-shadow: 0 6px 0 var(--shadow); }
+.guessform { display: flex; flex-direction: column; gap: 14px; text-align: center; padding-top: 2vh; }
+.guessrow { display: flex; flex-direction: column; gap: 14px; }
+.guessfield, .pastebox { scroll-margin-top: 8px; }
+.quiet-note { font-weight: 800; color: var(--accent-text); font-size: 18px; }
+.guessfield { text-align: center; font-size: 24px; min-height: 60px; }
+.stamp { border: 6px double currentColor; border-radius: 14px; padding: 10px 28px; transform: rotate(-4deg); }
+.center-screen .stamp h1 { font-size: 52px; }
+.stamp.no { color: var(--accent-text); }
+.banner { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px; border: 3px solid var(--shadow); border-radius: 14px; background: var(--straw); color: #17151c; }
+.banner .art { width: 42%; max-width: 160px; border: 3px solid #17151c; }
+.banner h1 { display: block; flex: 1; min-width: 0; font-size: 40px; text-transform: uppercase; }
+.words { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 8px; }
+.wordbox { min-width: 0; text-align: center; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); }
+.wordbox.role-imp { border-color: var(--accent); }
+.wordbox .face-label { font-size: 13px; }
+.wordbox .word { font-size: 30px; }
+.roster li { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--soft); }
+.roster .art { width: 30px; border-radius: 4px; }
+.roster .pname { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.roster small { color: var(--muted); }
+.roster .out .pname { text-decoration: line-through; color: var(--muted); }
+[data-screen="result"] h2 { margin-top: 8px; }
+
+@media (max-width: 340px) {
+  .top h1 { font-size: 25px; }
+  .btn.swapbtn { padding: 4px 8px; }
+  [data-screen="words"] .top h1 { font-size: 22px; }
+  .peekface .art { width: 92px; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  #app { max-width: 880px; }
+  [data-screen="setup"] .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: start; }
+  [data-screen="setup"] .bar { flex-direction: row-reverse; align-items: center; }
+  [data-screen="setup"] .bar .btn { width: 260px; }
+  [data-screen="setup"] .bar .msg { flex: 1; }
+  #app[data-screen="deal"] { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; }
+  [data-screen="deal"] .top { grid-column: 1 / -1; }
+  [data-screen="deal"] .stage { padding: 4px 0 10px; }
+  [data-screen="deal"] .dealfoot { align-self: center; }
+  .card { min-height: 0; width: min(100%, 420px); padding: 12px; gap: 8px; }
+  .who { font-size: 38px; }
+  .card .word { font-size: 48px; max-height: 2.6em; }
+  .starter { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 0 12px; padding: 4px 14px; }
+  .starter strong { font-size: 26px; }
+  .center-screen { gap: 8px; padding: 4px 0; }
+  #app[data-screen="reveal"] .center-screen { flex-direction: row; gap: 24px; }
+  #app[data-screen="reveal"] .center-screen h1 { width: auto; max-width: 45%; }
+  .rolecard { width: 140px; min-width: 0; padding: 5px; box-shadow: 0 4px 0 var(--shadow); }
+  #app[data-screen="reveal"] .stack { flex-direction: row-reverse; align-items: center; }
+  #app[data-screen="reveal"] .stack .big { flex: 1; width: auto; }
+  .rolecard .word { font-size: 24px; }
+  .rolecard .face-label { display: none; }
+  .minicard { display: none; }
+  .sheet { max-width: 640px; }
+  .sheet .holdbox { display: grid; grid-template-columns: 1fr 1fr; }
+  .peekview, .holdpad { height: 130px; }
+  .peekface .art { width: 86px; }
+  .guessform { padding-top: 0; gap: 4px; }
+  .guessform h1 { font-size: 24px; }
+  .guessrow { flex-direction: row; align-items: center; }
+  .guessrow .btn { width: 160px; }
+  .banner { padding: 6px; }
+  .banner .art { width: 90px; }
+  .banner h1 { flex: 0 1 auto; }
+  [data-screen="result"] .roster { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  [data-screen="result"] .bar { flex-direction: row; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+<script>try{var s=JSON.parse(localStorage.getItem('undercover.v1'));if(s&&s.theme==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<main id="app"></main>
+<div id="overlay"></div>
+<noscript>Cần bật JavaScript / JavaScript is required.</noscript>
+<script>
+globalThis.WORDS = [{"id":"vi-food","lang":"vi","adult":false,"name":"Đồ ăn","pairs":[["Phở","Bún bò"],["Bánh mì","Bánh bao"],["Cơm tấm","Xôi mặn"],["Gỏi cuốn","Chả giò"],["Bánh xèo","Bánh khọt"],["Lẩu","Thịt nướng"],["Bún chả","Nem nướng"],["Mì tôm","Hủ tiếu"],["Bánh cuốn","Bánh bèo"],["Ốc","Nghêu"],["Cua","Ghẹ"],["Xúc xích","Lạp xưởng"],["Pizza","Hamburger"],["Sushi","Kimbap"],["Sầu riêng","Mít"],["Chôm chôm","Vải"],["Cam","Quýt"],["Dưa hấu","Thanh long"],["Xoài","Đu đủ"],["Khoai lang nướng","Hạt dẻ rang"],["Rau muống","Cải thìa"],["Hành","Tỏi"],["Ớt","Tiêu"],["Nước mắm","Xì dầu"],["Giò lụa","Chả cá"],["Cháo","Súp"],["Canh chua","Bún riêu"],["Cá kho","Sườn xào"],["Bánh flan","Rau câu"],["Kem","Sữa chua"]]},{"id":"vi-drink","lang":"vi","adult":false,"name":"Đồ uống & ăn vặt","pairs":[["Cà phê","Ca cao"],["Trà sữa","Sinh tố"],["Nước mía","Rau má"],["Coca","Pepsi"],["Sting","Bò húc"],["Bia","Nước ngọt"],["Trà đá","Nước lọc"],["Nước khoáng","Soda"],["Bạc xỉu","Latte"],["Trà đào","Nước sâm"],["Yakult","Milo"],["Sữa đặc","Mật ong"],["Nước dừa","Trà chanh"],["Chè","Rau câu"],["Trân châu","Thạch"],["Bánh tráng trộn","Xoài lắc"],["Cá viên chiên","Nem chua rán"],["Khoai tây chiên","Phô mai que"],["Snack","Bắp rang bơ"],["Hạt hướng dương","Đậu phộng"],["Khô bò","Mực nướng"],["Ô mai","Mứt"],["Bánh quy","Lương khô"],["Sô cô la","Caramel"],["Kẹo mút","Kem que"],["Đá bào","Kem ốc quế"],["Chân gà","Tai heo"],["Phá lấu","Bò kho"],["Donut","Bánh su kem"],["Măng cụt","Nhãn"]]},{"id":"vi-animal","lang":"vi","adult":false,"name":"Con vật","pairs":[["Chó","Mèo"],["Hổ","Sư tử"],["Voi","Tê giác"],["Ngựa","Lừa"],["Bò","Trâu"],["Dê","Cừu"],["Gà","Vịt"],["Ngỗng","Thiên nga"],["Chim cánh cụt","Hải cẩu"],["Cá heo","Cá voi"],["Cá mập","Cá sấu"],["Bướm","Chuồn chuồn"],["Muỗi","Ruồi"],["Kiến","Mối"],["Gián","Dế"],["Ếch","Cóc"],["Rắn","Lươn"],["Rùa","Ba ba"],["Thỏ","Sóc"],["Nhím","Tê tê"],["Khỉ","Vượn"],["Gấu trúc","Koala"],["Hươu cao cổ","Đà điểu"],["Cáo","Sói"],["Vẹt","Sáo"],["Bồ câu","Chim sẻ"],["Đại bàng","Cú"],["Bạch tuộc","Mực"],["Tắc kè","Thạch sùng"],["Nhện","Bọ cạp"]]},{"id":"vi-home","lang":"vi","adult":false,"name":"Đồ trong nhà","pairs":[["Ghế sofa","Giường"],["Gối","Chăn"],["Quạt","Điều hoà"],["Nồi cơm điện","Ấm siêu tốc"],["Nồi chiên không dầu","Lò vi sóng"],["Chảo","Nồi"],["Dao","Kéo"],["Đũa","Nĩa"],["Bát","Đĩa"],["Cốc","Chai"],["Gương","Cửa sổ"],["Khăn tắm","Áo choàng"],["Bàn chải","Lược"],["Xà phòng","Kem đánh răng"],["Dầu gội","Sữa tắm"],["Chổi","Cây lau nhà"],["Máy giặt","Máy rửa bát"],["Tủ lạnh","Thùng đá"],["Bóng đèn","Nến"],["Đồng hồ","Lịch"],["Tivi","Máy chiếu"],["Loa","Tai nghe"],["Thảm","Chiếu"],["Võng","Xích đu"],["Bồn tắm","Vòi sen"],["Bật lửa","Diêm"],["Bàn là","Máy sấy tóc"],["Két sắt","Heo đất"],["Ổ cắm","Công tắc"],["Dép","Guốc"]]},{"id":"vi-place","lang":"vi","adult":false,"name":"Địa điểm","pairs":[["Chợ","Siêu thị"],["Bệnh viện","Phòng khám"],["Công viên","Sở thú"],["Rạp chiếu phim","Nhà hát"],["Chùa","Nhà thờ"],["Đền","Lăng"],["Thư viện","Nhà sách"],["Bảo tàng","Triển lãm"],["Quán nhậu","Nhà hàng"],["Khách sạn","Chung cư"],["Bể bơi","Bãi biển"],["Phòng gym","Sân bóng"],["Ngân hàng","Bưu điện"],["Trạm xăng","Gara"],["Sân bay","Nhà ga"],["Tiệm tóc","Spa"],["Tiệm vàng","Tiệm cầm đồ"],["Đồn công an","Toà án"],["Sân thượng","Ban công"],["Tầng hầm","Gác xép"],["Núi","Đồi"],["Sông","Hồ"],["Suối","Thác"],["Rừng","Vườn"],["Sa mạc","Thảo nguyên"],["Hang động","Đường hầm"],["Cánh đồng","Trang trại"],["Tạp hoá","Cửa hàng tiện lợi"],["Ký túc xá","Nhà trọ"],["Quán net","Quán bida"]]},{"id":"vi-job","lang":"vi","adult":false,"name":"Nghề nghiệp","pairs":[["Bác sĩ","Y tá"],["Giáo viên","Gia sư"],["Công an","Bộ đội"],["Lính cứu hoả","Cảnh sát giao thông"],["Đầu bếp","Thợ làm bánh"],["Ca sĩ","Nhạc sĩ"],["Diễn viên","Người mẫu"],["Phóng viên","MC"],["Luật sư","Thẩm phán"],["Kiến trúc sư","Kỹ sư xây dựng"],["Thợ điện","Thợ sửa ống nước"],["Thợ cắt tóc","Thợ trang điểm"],["Shipper","Xe ôm"],["Phi công","Tiếp viên hàng không"],["Nông dân","Ngư dân"],["Bảo vệ","Vệ sĩ"],["Kế toán","Thu ngân"],["Lễ tân","Phục vụ"],["Lập trình viên","Thiết kế đồ hoạ"],["Nhiếp ảnh gia","Hoạ sĩ"],["Nhà văn","Biên kịch"],["Nha sĩ","Dược sĩ"],["Thợ may","Thợ giày"],["YouTuber","Streamer"],["Ảo thuật gia","Chú hề"],["Huấn luyện viên","Trọng tài"],["Thám tử","Gián điệp"],["Thợ mộc","Thợ xây"],["Phiên dịch viên","Hướng dẫn viên"],["Tài xế","Phụ xe"]]},{"id":"vi-school","lang":"vi","adult":false,"name":"Trường học & công sở","pairs":[["Bút bi","Bút chì"],["Tẩy","Bút xoá"],["Thước kẻ","Compa"],["Vở","Sổ tay"],["Sách giáo khoa","Truyện tranh"],["Bảng đen","Máy chiếu"],["Phấn","Bút dạ"],["Cặp sách","Ba lô"],["Bài tập về nhà","Tăng ca"],["Điểm danh","Chấm công"],["Học bổng","Tiền thưởng"],["Giờ ra chơi","Nghỉ trưa"],["Lớp trưởng","Bí thư"],["Hiệu trưởng","Giám đốc"],["Đồng phục","Áo vest"],["Phỏng vấn","Thuyết trình"],["Luận văn","Báo cáo"],["Máy in","Máy photocopy"],["Kẹp giấy","Ghim bấm"],["Hồ dán","Băng dính"],["Lương","Phụ cấp"],["Sếp","Đồng nghiệp"],["Thực tập","Thử việc"],["Email","Công văn"],["Toán","Hoá học"],["Ngữ văn","Lịch sử"],["Căn tin","Phòng y tế"],["Bằng đại học","Chứng chỉ"],["Thời khoá biểu","Giáo án"],["Con dấu","Chữ ký"]]},{"id":"vi-tech","lang":"vi","adult":false,"name":"Công nghệ & mạng xã hội","pairs":[["Facebook","Instagram"],["TikTok","YouTube"],["Zalo","Messenger"],["Shopee","Lazada"],["Google","ChatGPT"],["Apple","Samsung"],["Laptop","Máy tính bảng"],["Chuột máy tính","Bàn phím"],["USB","Thẻ nhớ"],["Wifi","4G"],["Bluetooth","AirDrop"],["Cáp sạc","Tai nghe có dây"],["Mật khẩu","Vân tay"],["Livestream","Gọi video"],["Thả tim","Bình luận"],["Story","Reels"],["Hashtag","Emoji"],["Sticker","Meme"],["Netflix","Spotify"],["Virus","Hacker"],["Tin giả","Quảng cáo"],["Camera","Webcam"],["Robot","Trí tuệ nhân tạo"],["Mã QR","Mã vạch"],["Ví điện tử","Thẻ ngân hàng"],["Đám mây","Ổ cứng"],["Trang cá nhân","Nhóm chat"],["Chặn","Huỷ kết bạn"],["Kính thực tế ảo","Đồng hồ thông minh"],["Tin nhắn thoại","Cuộc gọi nhỡ"]]},{"id":"vi-fun","lang":"vi","adult":false,"name":"Giải trí & thể thao","pairs":[["Bóng đá","Bóng rổ"],["Cầu lông","Tennis"],["Pickleball","Bóng bàn"],["Bơi","Lặn"],["Chạy bộ","Đạp xe"],["Yoga","Aerobic"],["Boxing","Taekwondo"],["Cờ vua","Cờ tướng"],["Bi-a","Bowling"],["Trượt patin","Lướt ván"],["Leo núi","Cắm trại"],["Câu cá","Săn bắn"],["Concert","Lễ hội âm nhạc"],["Guitar","Ukulele"],["Piano","Đàn organ"],["Sáo","Kèn"],["Bài tây","Uno"],["Cờ tỷ phú","Cờ cá ngựa"],["Đá cầu","Nhảy dây"],["Trốn tìm","Đuổi bắt"],["Kéo co","Nhảy bao bố"],["Liên Quân","PUBG"],["Rubik","Sudoku"],["Gấp giấy","Tô màu"],["Golf","Bóng chày"],["Nhảy dù","Nhảy bungee"],["Tàu lượn siêu tốc","Đu quay"],["Nhà ma","Phòng thoát hiểm"],["World Cup","Olympic"],["Hài kịch","Truyện cười"]]},{"id":"vi-culture","lang":"vi","adult":false,"name":"Lễ tết & văn hoá Việt","pairs":[["Bánh chưng","Bánh tét"],["Hoa đào","Hoa mai"],["Lì xì","Tiền mừng cưới"],["Pháo hoa","Đèn lồng"],["Tết Nguyên đán","Trung thu"],["Múa lân","Múa rối nước"],["Chị Hằng","Chú Cuội"],["Ông Táo","Thần Tài"],["Áo dài","Áo bà ba"],["Nón lá","Khăn rằn"],["Đầy tháng","Thôi nôi"],["Giỗ Tổ Hùng Vương","Quốc khánh"],["Valentine","Quốc tế Phụ nữ"],["Giáng sinh","Halloween"],["Cải lương","Chèo"],["Quan họ","Hát ru"],["Đàn bầu","Đàn tranh"],["Mâm ngũ quả","Cây quất"],["Câu đối","Tranh Đông Hồ"],["Xông đất","Hái lộc"],["Tảo mộ","Thắp hương"],["Ông đồ","Thầy bói"],["Trầu cau","Nhẫn cưới"],["Đua thuyền","Chọi trâu"],["Lễ Vu Lan","Tết Đoan ngọ"],["Tò he","Đèn ông sao"],["Thánh Gióng","Sơn Tinh"],["Tấm Cám","Thạch Sanh"],["Giao thừa","Tất niên"],["Trống đồng","Chuông chùa"]]},{"id":"vi-travel","lang":"vi","adult":false,"name":"Du lịch & đi lại","pairs":[["Grab","Taxi"],["Xe máy","Xe đạp"],["Xe buýt","Xe khách"],["Máy bay","Trực thăng"],["Tàu hoả","Tàu điện"],["Du thuyền","Phà"],["Thuyền thúng","Ca nô"],["Xích lô","Xe ngựa"],["Vali","Ba lô"],["Hộ chiếu","Căn cước"],["Visa","Vé máy bay"],["Đà Lạt","Sa Pa"],["Nha Trang","Đà Nẵng"],["Phú Quốc","Côn Đảo"],["Hội An","Huế"],["Hà Nội","Sài Gòn"],["Thái Lan","Singapore"],["Nhật Bản","Hàn Quốc"],["Bản đồ","La bàn"],["Đèn đỏ","Biển báo"],["Kẹt xe","Ngập nước"],["Mũ bảo hiểm","Dây an toàn"],["Say xe","Lệch múi giờ"],["Phượt","Nghỉ dưỡng"],["Homestay","Resort"],["Quà lưu niệm","Đặc sản"],["Đường cao tốc","Đường mòn"],["Cầu vượt","Hầm chui"],["Kính râm","Kem chống nắng"],["Vịnh Hạ Long","Tràng An"]]},{"id":"vi-life","lang":"vi","adult":false,"name":"Đời sống & cảm xúc","pairs":[["Buồn","Cô đơn"],["Giận","Ghen"],["Lo lắng","Hối hận"],["Xấu hổ","Tự ti"],["Crush","Thần tượng"],["Tỏ tình","Cầu hôn"],["Chia tay","Nghỉ việc"],["Hẹn hò","Xem mắt"],["Ngủ nướng","Thức khuya"],["Ngáy","Nói mớ"],["Hắt xì","Nấc cụt"],["Đói","Khát"],["Cảm cúm","Dị ứng"],["Đau răng","Đau bụng"],["Căng thẳng","Mất ngủ"],["Tiết kiệm","Keo kiệt"],["Trúng số","Thừa kế"],["Nợ nần","Thất nghiệp"],["Giảm cân","Tăng cơ"],["Nấu ăn","Rửa bát"],["Dọn nhà","Chuyển trọ"],["Nói dối","Chém gió"],["Buôn chuyện","Cãi nhau"],["Hồi hộp","Tò mò"],["Chán","Mệt"],["Kỷ niệm","Giấc mơ"],["May mắn","Duyên số"],["Bất ngờ","Thất vọng"],["Cái ôm","Nụ hôn"],["Xin lỗi","Cảm ơn"]]},{"id":"vi18-drink","lang":"vi","adult":true,"name":"Nhậu nhẹt","pairs":[["Bia","Rượu đế"],["Rượu vang","Cocktail"],["Rượu cần","Rượu thuốc"],["Quán nhậu","Quán bar"],["Karaoke","Vũ trường"],["Đậu phộng rang","Khô mực"],["Trứng vịt lộn","Chân gà nướng"],["Say rượu","Say xe"],["Đau đầu","Chóng mặt"],["Mất trí nhớ","Ngủ quên"],["Trốn vợ","Trốn nợ"],["Tiệc độc thân","Tất niên"],["Chủ xị","Chủ quán"],["Chia tiền","Ghi nợ"],["Bùng kèo","Đến trễ"],["Cạn ly","Nhấp môi"],["Nhậu một mình","Nhậu với sếp"],["Khăn lạnh","Khăn giấy"],["Mất điện thoại","Mất xe"],["Thổi nồng độ cồn","Xét giấy tờ xe"],["Thuốc giải rượu","Nước chanh"],["Ngủ nhà lạ","Ngủ ngoài đường"],["Kể khổ","Khoe khoang"],["Ngủ gục","Nôn ói"],["Gọi người yêu cũ","Nhắn tin cho sếp"],["Vợ gọi về","Sếp gọi gấp"],["Nhậu công ty","Họp lớp"],["Ép rượu","Đỡ rượu"],["Tăng hai","Ăn khuya"],["Tiền boa","Tiền lì xì"]]},{"id":"vi18-love","lang":"vi","adult":true,"name":"Tình yêu nhạy cảm","pairs":[["Chia tay","Ly hôn"],["Thả thính","Tỏ tình"],["Ghen tuông","Giận dỗi"],["Mập mờ","Yêu đơn phương"],["Người yêu cũ","Bạn thân khác giới"],["Cắm sừng","Cho leo cây"],["Tiểu tam","Người yêu cũ"],["Yêu xa","Yêu qua mạng"],["Xem mắt","Buổi hẹn đầu"],["Sính lễ","Của hồi môn"],["Cưới chạy bầu","Cưới vì tiền"],["Mẹ chồng","Mẹ vợ"],["Tình một đêm","Tình công sở"],["Quỹ đen","Thẻ lương"],["Đào mỏ","Ăn bám"],["Chặn số","Bơ tin nhắn"],["Đã xem không trả lời","Trả lời cho có"],["Ngủ sofa","Về nhà mẹ đẻ"],["Phú bà","Sugar daddy"],["Nhẫn cưới","Còng tay"],["Đánh ghen","Cãi nhau"],["Tái hôn","Nối lại tình xưa"],["Chiến tranh lạnh","Ly thân"],["Mối tình đầu","Nụ hôn đầu"],["Cầu hôn","Ra mắt gia đình"],["Kiểm tra điện thoại","Theo dõi định vị"],["Đổi mật khẩu","Xóa tin nhắn"],["Thất tình","Thất nghiệp"],["Phi công trẻ","Sugar baby"],["Sống thử","Ở ghép"]]},{"id":"vi18-dark","lang":"vi","adult":true,"name":"Dark joke","pairs":[["Đám tang","Đám giỗ"],["Quan tài","Hũ tro cốt"],["Nghĩa trang","Nhà xác"],["Di chúc","Giấy nợ"],["Thầy bói","Thầy cúng"],["Cầu cơ","Xem bói"],["Ma cà rồng","Cương thi"],["Ma trơi","Đom đóm"],["Bóng đè","Mộng du"],["Đốt vàng mã","Cúng cô hồn"],["Tháng cô hồn","Thứ Sáu ngày 13"],["Chủ nợ","Chủ trọ"],["Vỡ hụi","Mất việc"],["Trả góp","Vay nặng lãi"],["Viện phí","Học phí"],["Phòng cấp cứu","Phòng mổ"],["Bảo hiểm nhân thọ","Sổ tiết kiệm"],["Tăng ca","Trực đêm"],["Cháy túi","Mất ví"],["Bị sa thải","Bị đá"],["Mất ngủ","Ác mộng"],["Rụng tóc","Tóc bạc"],["Mèo đen","Con quạ"],["Trúng gió","Say nắng"],["Bị móc túi","Bị lừa đảo"],["Nhà ma","Nhà hoang"],["Đầu thai","Xuyên không"],["Diêm Vương","Thần chết"],["Địa ngục","Nhà tù"],["Bia mộ","Di ảnh"]]},{"id":"vi18-spicy","lang":"vi","adult":true,"name":"18+ nặng đô","pairs":[["Bao cao su","Thuốc tránh thai"],["Que thử thai","Nhiệt kế"],["Viagra","Nước tăng lực"],["Nhà nghỉ","Ghế sau ô tô"],["Quần lót","Áo ngực"],["Quần lọt khe","Bikini"],["Váy ngủ ren","Tất lưới"],["Còng tay","Roi da"],["Gel bôi trơn","Dầu massage"],["Máy rung","Bàn chải điện"],["Búp bê tình dục","Gối ôm"],["Phim người lớn","Phim kinh dị"],["Rên","Ngáy"],["Lên đỉnh","Hắt xì"],["Yếu sinh lý","Hết pin"],["Tư thế 69","Yoga đôi"],["Doggy","Cưỡi ngựa"],["Thủ dâm","Ngồi thiền"],["Gái gọi","Trai bao"],["Múa cột","Thoát y"],["Threesome","Làm việc nhóm"],["Dấu hôn","Vết muỗi đốt"],["Ảnh nude","Ảnh thẻ"],["Chat sex","Gọi video"],["Blowjob","Kem que"],["Màn dạo đầu","Khởi động"],["Hàng xóm gõ tường","Mẹ gõ cửa"],["Ngực","Mông"],["Cương cứng","Chuột rút"],["Tắm chung","Tắm tiên"]]},{"id":"en-food","lang":"en","adult":false,"name":"Food & drinks","pairs":[["Coffee","Tea"],["Pizza","Hamburger"],["Rice","Noodles"],["Apple","Pear"],["Orange","Lemon"],["Butter","Cheese"],["Cake","Cookie"],["Ice cream","Yogurt"],["Soup","Salad"],["Bread","Cracker"],["Juice","Milk"],["Banana","Mango"],["Salt","Sugar"],["Chocolate","Candy"],["Egg","Tofu"],["Carrot","Cucumber"],["Tomato","Strawberry"],["Watermelon","Coconut"],["Honey","Jam"],["Sandwich","Hot dog"],["Chicken","Beef"],["Onion","Garlic"],["Sushi","Dumpling"],["Pancake","Waffle"],["Soda","Mineral water"]]},{"id":"en-animal","lang":"en","adult":false,"name":"Animals","pairs":[["Cat","Dog"],["Lion","Tiger"],["Horse","Donkey"],["Duck","Chicken"],["Frog","Turtle"],["Bee","Butterfly"],["Shark","Dolphin"],["Mouse","Rabbit"],["Elephant","Giraffe"],["Monkey","Bear"],["Snake","Crocodile"],["Eagle","Owl"],["Sheep","Goat"],["Cow","Buffalo"],["Mosquito","Fly"],["Ant","Spider"],["Penguin","Swan"],["Whale","Octopus"],["Wolf","Fox"],["Zebra","Panda"],["Crab","Shrimp"],["Parrot","Peacock"],["Deer","Camel"],["Snail","Worm"],["Pig","Hippo"]]},{"id":"en-home","lang":"en","adult":false,"name":"Everyday objects","pairs":[["Chair","Sofa"],["Bed","Pillow"],["Fork","Spoon"],["Cup","Bottle"],["Pencil","Crayon"],["Key","Lock"],["Mirror","Window"],["Clock","Calendar"],["Towel","Blanket"],["Soap","Shampoo"],["Toothbrush","Comb"],["Knife","Scissors"],["Fan","Air conditioner"],["Lamp","Candle"],["Bag","Suitcase"],["Glasses","Watch"],["Shoes","Socks"],["Hat","Umbrella"],["Fridge","Oven"],["Broom","Mop"],["Table","Shelf"],["Door","Curtain"],["Plate","Bowl"],["Wallet","Envelope"],["Notebook","Newspaper"]]},{"id":"en-place","lang":"en","adult":false,"name":"Places & travel","pairs":[["Beach","Swimming pool"],["Mountain","Hill"],["River","Lake"],["Hotel","Apartment"],["Airport","Train station"],["Bus","Train"],["Plane","Helicopter"],["Bicycle","Motorbike"],["Museum","Library"],["Park","Forest"],["Restaurant","Cafe"],["Market","Shopping mall"],["Hospital","Pharmacy"],["Island","Desert"],["Passport","Ticket"],["Map","Traffic sign"],["Bridge","Tunnel"],["Zoo","Farm"],["Castle","Temple"],["Boat","Submarine"],["Camping","Picnic"],["Taxi","Ambulance"],["Village","City"],["Cinema","Concert hall"],["Waterfall","Fountain"]]},{"id":"en-job","lang":"en","adult":false,"name":"Jobs & school","pairs":[["Doctor","Nurse"],["Teacher","Student"],["Police officer","Soldier"],["Chef","Waiter"],["Pilot","Driver"],["Singer","Actor"],["Dentist","Barber"],["Farmer","Gardener"],["Firefighter","Lifeguard"],["Lawyer","Judge"],["Artist","Photographer"],["Boss","Customer"],["Exam","Homework"],["Holiday","Weekend"],["Dictionary","Textbook"],["Ruler","Eraser"],["Blackboard","Projector"],["History","Science"],["Office","Classroom"],["Engineer","Builder"],["Writer","Reporter"],["Salary","Bonus"],["Interview","Meeting"],["Scientist","Astronaut"],["Clown","Magician"]]},{"id":"en-fun","lang":"en","adult":false,"name":"Entertainment & tech","pairs":[["Movie","TV series"],["Piano","Guitar"],["Football","Basketball"],["Tennis","Badminton"],["Phone","Tablet"],["Laptop","Television"],["Radio","Speaker"],["Camera","Telescope"],["Chess","Cards"],["Video game","Board game"],["Concert","Festival"],["Headphones","Microphone"],["Email","Text message"],["Website","App"],["Keyboard","Calculator"],["Robot","Drone"],["Cartoon","Comic book"],["Drum","Bell"],["Dancing","Yoga"],["Swimming","Surfing"],["Kite","Balloon"],["Puzzle","Magic trick"],["Selfie","Painting"],["Password","Username"],["Battery","Charger"]]},{"id":"en18-party","lang":"en","adult":true,"name":"Party & love","pairs":[["Tequila","Whisky"],["Cocktail","Champagne"],["Bar","Nightclub"],["Bachelor party","Wedding"],["First date","Job interview"],["First kiss","First date"],["Situationship","Long-distance love"],["Mistress","Ex-wife"],["Divorce","Breakup"],["Ex","Stalker"],["Cheating","Lying"],["Flirting","Ghosting"],["Love letter","Breakup text"],["Wedding ring","Handcuffs"],["Honeymoon","Anniversary"],["Hangover","Jet lag"],["Karaoke","Disco"],["Funeral","Wedding"],["One-night stand","Blind date"],["Sugar daddy","Rich uncle"],["Marriage","Prison"],["Dating app","Social media"],["Mother-in-law","Landlord"],["Blackout","Food poisoning"],["Bill","Tip"]]},{"id":"en18-spicy","lang":"en","adult":true,"name":"Dirty minds","pairs":[["Condom","Balloon"],["Vibrator","Electric toothbrush"],["Blowjob","Lollipop"],["Orgasm","Sneeze"],["Viagra","Energy drink"],["Handcuffs","Whip"],["Strip club","Casino"],["Pole dancing","Yoga"],["Threesome","Group project"],["Foreplay","Warm-up"],["Quickie","Fast food"],["Walk of shame","Morning jog"],["Hickey","Mosquito bite"],["Nudes","Passport photo"],["Sexting","Voice message"],["Lube","Hand cream"],["Thong","Bikini"],["Sex doll","Mannequin"],["Boobs","Butt"],["Morning wood","Alarm clock"],["Doggy style","Missionary"],["Masturbation","Meditation"],["Booty call","Pizza delivery"],["Skinny dipping","Hot tub"],["Porn","Horror movie"],["Kamasutra","Cookbook"],["Pregnancy test","Lottery ticket"],["Erection","Muscle cramp"],["Moaning","Snoring"],["Dominatrix","Strict boss"]]}];
+
+</script>
+<script>
+// Game rules (see CONTRACT.md). Pure: states are plain JSON and inputs are never mutated.
+globalThis.Rules = (() => {
+  'use strict';
+
+  const MIN_PLAYERS = 3;
+  const MAX_PLAYERS = 30;
+  const IMP_BY_N = [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13];
+
+  const randomInt = (n, rng) => Math.floor(rng() * n);
+  const randomItem = (list, rng) => list[randomInt(list.length, rng)];
+
+  function shuffle(list, rng) {
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1, rng);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  function suggestRoles(n) {
+    const imp = IMP_BY_N[n - MIN_PLAYERS];
+    if (imp === undefined) return null;
+    const white = n < 5 ? 0 : 1;
+    return { civ: n - imp - white, imp, white };
+  }
+
+  function validateRoles({ civ, imp, white }, n) {
+    if (civ + imp + white !== n) return 'total';
+    if (!Number.isInteger(n) || n < MIN_PLAYERS || n > MAX_PLAYERS) return 'size';
+    if (imp < 1) return 'noImp';
+    if (imp >= civ) return 'tooManyImp';
+    if (white >= civ) return 'tooManyWhite';
+    return null;
+  }
+
+  function newGame({ names, roles, pair, categoryId, lang, options }, rng = Math.random) {
+    const error = validateRoles(roles, names.length);
+    // Without this, an all-white table would have no legal starter.
+    if (error) throw new Error('invalid roles: ' + error);
+
+    const side = randomInt(2, rng);
+    const civWord = pair[side];
+    const impWord = pair[1 - side];
+    const words = { civ: civWord, imp: impWord, white: null };
+    const deck = shuffle(
+      ['civ', 'imp', 'white'].flatMap((role) => Array(roles[role]).fill(role)),
+      rng,
+    );
+    const players = names.map((name, id) => ({ id, name, role: deck[id], word: words[deck[id]], alive: true }));
+
+    return {
+      players,
+      civWord,
+      impWord,
+      starterId: randomItem(players.filter((p) => p.role !== 'white'), rng).id,
+      categoryId: categoryId ?? null,
+      lang: lang ?? null,
+      options: {
+        hideRoles: options?.hideRoles ?? true,
+        mustKillWhite: options?.mustKillWhite ?? false,
+      },
+      phase: 'deal',
+      pendingGuessId: null,
+      winner: null,
+      history: [],
+    };
+  }
+
+  function beginPlay(state) {
+    return state.phase === 'deal' ? { ...state, phase: 'play' } : state;
+  }
+
+  function winnerOf(players, mustKillWhite) {
+    const alive = { civ: 0, imp: 0, white: 0 };
+    for (const p of players) if (p.alive) alive[p.role]++;
+    const { civ, imp, white } = alive;
+    if (imp === 0 && (white === 0 || !mustKillWhite)) return 'civ';
+    if (imp > 0 && imp >= civ) return 'imp';
+    if (imp === 0 && white > 0 && white >= civ) return 'white';
+    return null;
+  }
+
+  function settle(state) {
+    const winner = winnerOf(state.players, state.options.mustKillWhite);
+    return { ...state, winner, phase: winner ? 'over' : 'play', pendingGuessId: null };
+  }
+
+  const withAlive = (players, id, alive) => players.map((p) => (p.id === id ? { ...p, alive } : p));
+
+  function eliminate(state, id) {
+    const player = state.players.find((p) => p.id === id);
+    if (state.phase !== 'play' || !player || !player.alive) return state;
+    const next = { ...state, players: withAlive(state.players, id, false), history: [...state.history, id] };
+    if (player.role === 'white') return { ...next, phase: 'guess', pendingGuessId: id };
+    return settle(next);
+  }
+
+  // Every eliminate starts from phase 'play', so the eliminated ids are enough to go back.
+  function undo(state) {
+    if (!state.history.length) return state;
+    return {
+      ...state,
+      players: withAlive(state.players, state.history[state.history.length - 1], true),
+      history: state.history.slice(0, -1),
+      phase: 'play',
+      pendingGuessId: null,
+      winner: null,
+    };
+  }
+
+  function submitGuess(state, text) {
+    if (state.phase !== 'guess') return { state, correct: false };
+    const correct = matchGuess(text, state.civWord);
+    return {
+      state: correct ? { ...state, phase: 'over', winner: 'white', pendingGuessId: null } : settle(state),
+      correct,
+    };
+  }
+
+  // Huyền, sắc, ngã, hỏi, nặng. Circumflex, breve and horn belong to the letter, not the tone.
+  const TONES = /[\u0300\u0301\u0303\u0309\u0323]/g;
+  const MARKS = /\p{M}/gu;
+
+  const fold = (s) => String(s ?? '').normalize('NFD').toLowerCase().trim().replace(/\s+/g, ' ');
+  // Phone keyboards add full stops and curly quotes, and nobody remembers hyphens: punctuation never decides a guess.
+  const clean = (s) => fold(String(s ?? '').replace(/['\u2019]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '));
+
+  // Moves each tone to the end of its syllable, so that "hòa" and "hoà" become the same string.
+  const floatTones = (s) =>
+    s.replace(/[\p{L}\p{M}]+/gu, (syllable) => syllable.replace(TONES, '') + (syllable.match(TONES) || []).join(''));
+
+  const bare = (s) => s.replace(MARKS, '').replace(/đ/g, 'd');
+
+  const nameKey = (s) => floatTones(fold(s));
+
+  function matchGuess(text, word) {
+    const guess = clean(text);
+    const answer = clean(word);
+    if (!guess) return false;
+    if (guess === bare(guess)) return guess === bare(answer);
+    return floatTones(guess) === floatTones(answer);
+  }
+
+  const pairKey = (categoryId, [a, b]) => categoryId + '|' + a + '|' + b;
+
+  function pickPair({ categories, selectedIds, lang, adult, usedKeys }, rng = Math.random) {
+    const selected = new Set(selectedIds);
+    const used = new Set(usedKeys);
+    const allowed = categories.filter(
+      (c) => c.lang === lang && (adult || !c.adult) && (!selected.size || selected.has(c.id)) && c.pairs.length,
+    );
+    if (!allowed.length) return null;
+
+    let pool = allowed
+      .map((c) => ({ id: c.id, pairs: c.pairs.filter((p) => !used.has(pairKey(c.id, p))) }))
+      .filter((c) => c.pairs.length);
+    const reset = !pool.length;
+    if (reset) pool = allowed;
+
+    const category = randomItem(pool, rng);
+    const pair = randomItem(category.pairs, rng).slice();
+    return { pair, categoryId: category.id, key: pairKey(category.id, pair), reset };
+  }
+
+  return { suggestRoles, validateRoles, newGame, beginPlay, eliminate, undo, submitGuess, matchGuess, nameKey, pickPair };
+})();
+
+</script>
+<script>
+// Player-supplied word packs, as plain text that a person or any AI can write. See WORDS_GUIDE.md.
+globalThis.Pack = (() => {
+  'use strict';
+
+  const DEFAULT_NAME = { vi: 'Từ của mình', en: 'My words' };
+  const tidy = (s) => s.normalize('NFC').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+  const fold = (s) => s.normalize('NFC').toLowerCase();
+  const pairId = (lang, pair) => lang + '|' + pair.map(fold).sort().join('|');
+
+  const slug = (s) =>
+    fold(s).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'x';
+
+  function splitPair(line) {
+    // " / " first, so that a word such as 24/7 stays whole.
+    for (const sep of [/\s+\/\s+/, /\s*\|\s*/, /\t+/, /\//]) {
+      const parts = line.split(sep);
+      if (parts.length > 1) return parts.length === 2 && parts.every((p) => tidy(p)) ? parts.map(tidy) : null;
+    }
+    return null;
+  }
+
+  function parse(text, { lang = 'vi' } = {}) {
+    const categories = [];
+    const errors = [];
+    const open = (name, catLang, adult) => {
+      const id = `my-${catLang}-${adult ? '18-' : ''}${slug(name)}`;
+      let c = categories.find((x) => x.id === id);
+      if (!c) categories.push((c = { id, lang: catLang, adult, name, pairs: [] }));
+      return c;
+    };
+    let current = null;
+    String(text ?? '').split(/\r?\n/).forEach((raw, i) => {
+      const line = raw.trim();
+      if (!line || line.startsWith('```')) return;
+      if (line.startsWith('#')) {
+        const tags = [...line.matchAll(/\[\s*(18\+|en|vi)\s*\]/gi)].map((m) => m[1].toLowerCase());
+        const catLang = tags.includes('en') ? 'en' : tags.includes('vi') ? 'vi' : lang;
+        const name = tidy(line.replace(/^#+/, '').replace(/\[\s*(18\+|en|vi)\s*\]/gi, '')) || DEFAULT_NAME[catLang];
+        current = open(name, catLang, tags.includes('18+'));
+        return;
+      }
+      const pair = splitPair(line.replace(/^(?:[-*•]|\d+[.)])\s+/, ''));
+      if (!pair) return errors.push({ line: i + 1, text: line, code: 'format' });
+      if (fold(pair[0]) === fold(pair[1])) return errors.push({ line: i + 1, text: line, code: 'same' });
+      current ??= open(DEFAULT_NAME[lang], lang, false);
+      current.pairs.push(pair);
+    });
+    return { categories: categories.filter((c) => c.pairs.length), errors };
+  }
+
+  // `builtIn` is only used to skip pairs the game already has.
+  function merge(existing, added, builtIn = []) {
+    const seen = new Set([...builtIn, ...existing].flatMap((c) => c.pairs.map((p) => pairId(c.lang, p))));
+    const categories = existing.map((c) => ({ ...c, pairs: c.pairs.slice() }));
+    let count = 0;
+    let duplicates = 0;
+    for (const c of added) {
+      for (const pair of c.pairs) {
+        const key = pairId(c.lang, pair);
+        if (seen.has(key)) {
+          duplicates++;
+          continue;
+        }
+        seen.add(key);
+        let target = categories.find((x) => x.id === c.id);
+        if (!target) categories.push((target = { ...c, pairs: [] }));
+        target.pairs.push(pair.slice());
+        count++;
+      }
+    }
+    return { categories, added: count, duplicates };
+  }
+
+  const format = (categories) =>
+    categories
+      .map((c) => `# ${c.name} [${c.lang}]${c.adult ? ' [18+]' : ''}\n${c.pairs.map((p) => p.join(' / ')).join('\n')}`)
+      .join('\n\n');
+
+  function prompt({ lang = 'vi', topic = '', count = 30, adult = false } = {}) {
+    const tags = `[${lang}]${adult ? ' [18+]' : ''}`;
+    if (lang === 'en') {
+      return `Write ${count} word pairs for the party game Undercover. Topic: ${topic || 'your choice'}.
+Civilians get one word and the undercover gets the other. Players describe their word vaguely without saying it.
+
+Rules:
+- The two words are different things of the same kind: many shared traits, at least one clear difference (Coffee / Tea).
+- No synonyms, no regional names for the same thing, no pair where one word is a type of the other or contains the other.
+- Simple international English, 1 to 3 words each. No repeated pairs.
+${adult ? '- For adults, and it must feel adult, not tame everyday words: drinking, love trouble and dark humour are fine. Party-game sex jokes are fine too. Nothing about minors, nothing non-consensual, no mocking of groups of people.' : '- Suitable for all ages.'}
+- Look up any word you are not sure about.
+
+Answer ONLY in this format, no numbering and no comments:
+# ${topic || 'Category name'} ${tags}
+Coffee / Tea`;
+    }
+    return `Viết ${count} cặp từ tiếng Việt cho game Undercover. Chủ đề: ${topic || 'tự chọn'}.
+Dân nhận một từ, imposter nhận từ còn lại. Người chơi tả từ của mình một cách mập mờ, không được nói ra từ đó.
+
+Quy tắc:
+- Hai từ là hai thứ KHÁC NHAU nhưng cùng loại: nhiều điểm chung, có ít nhất một điểm khác rõ ràng (Phở / Bún bò).
+- Không dùng từ đồng nghĩa hay cách gọi vùng miền của cùng một thứ (heo / lợn). Từ này không được là một loại của từ kia, cũng không chứa từ kia.
+- Từ tự nhiên, phổ biến, 1 đến 4 tiếng, đủ dấu, đúng chính tả. Không lặp cặp.
+${adult ? '- Dành cho người lớn, phải có chất 18+ thật, đừng lấy từ hiền: nhậu nhẹt, chuyện tình cảm, dark joke đều được. Sex joke kiểu party game nước ngoài cũng được. Không liên quan trẻ vị thành niên, không ép buộc, không chế giễu nhóm người nào.' : '- Phù hợp mọi lứa tuổi.'}
+- Từ nào chưa chắc nghĩa thì tra từ điển trước.
+
+CHỈ trả lời theo đúng mẫu này, không đánh số, không giải thích:
+# ${topic || 'Tên category'} ${tags}
+Phở / Bún bò`;
+  }
+
+  return { parse, merge, format, prompt };
+})();
+
+</script>
+<script>
+// Original character art, one inline SVG per role. Swap a value for an <img> with a data: URI to use other art.
+globalThis.ART = (() => {
+  'use strict';
+  const svg = (bg, body) =>
+    `<svg viewBox="0 0 240 300" aria-hidden="true" focusable="false"><rect width="240" height="300" fill="${bg}"/>${body}</svg>`;
+
+  const imp = svg('#c8322b', `
+    <circle cx="120" cy="128" r="98" fill="#e4573f"/>
+    <path d="M22 300C24 236 58 206 92 198h56c34 8 68 38 70 102z" fill="#17151c"/>
+    <path d="M94 176h52v40l-26 22-26-22z" fill="#c98d68"/>
+    <path d="M70 112c0 58 22 90 50 90s50-32 50-90z" fill="#efb68c"/>
+    <path d="M120 202c28 0 50-32 50-90h-22c2 44-8 76-28 90z" fill="#d79a72"/>
+    <path d="M64 104h112v22c-30 12-82 12-112 0z" fill="#8f4f3d"/>
+    <path d="M78 124c12-8 28-5 36 8-10 10-28 9-36-8z" fill="#fff"/>
+    <path d="M162 124c-12-8-28-5-36 8 10 10 28 9 36-8z" fill="#fff"/>
+    <circle cx="101" cy="130" r="6.500" fill="#17151c"/><circle cx="149" cy="130" r="6.500" fill="#17151c"/>
+    <circle cx="103" cy="127.500" r="2" fill="#fff"/><circle cx="151" cy="127.500" r="2" fill="#fff"/>
+    <path d="M74 117c14-6 30-2 42 12M166 117c-14-6-30-2-42 12" fill="none" stroke="#17151c" stroke-width="6" stroke-linecap="round"/>
+    <path d="M119 136c-4 10-8 16-3 20 3 2 7 1 9-1" fill="none" stroke="#a8623f" stroke-width="4" stroke-linecap="round"/>
+    <path d="M97 170c16 9 36 6 49-9" fill="none" stroke="#17151c" stroke-width="5" stroke-linecap="round"/>
+    <path d="M148 156c2 2 2 5 1 8" fill="none" stroke="#17151c" stroke-width="4" stroke-linecap="round"/>
+    <path d="M30 100c22-16 44-14 50-16 4-34 10-58 26-60 8-1 10 5 16 5s10-6 18-4c14 3 18 28 21 59 8 2 28 0 49 16 4 4 0 9-6 10-50 14-118 14-168 0-6-1-10-6-6-10z" fill="#17151c"/>
+    <path d="M80 84c26 8 56 8 81 0l-2-17c-24 7-52 7-77 0z" fill="#c8322b"/>
+    <path d="M104 34c4 10 10 14 18 14s13-5 16-13" fill="none" stroke="#3a3644" stroke-width="4" stroke-linecap="round"/>
+    <path d="M88 186 50 206l22 52 48-20z" fill="#2b2833"/><path d="M152 186l38 20-22 52-48-20z" fill="#2b2833"/>
+    <path d="M88 186l32 52-10 62H92L72 258l-22-52z" fill="#35313f"/><path d="M152 186l-32 52 10 62h18l20-42 22-52z" fill="#35313f"/>
+    <circle cx="120" cy="266" r="5" fill="#e4573f"/><circle cx="120" cy="288" r="5" fill="#e4573f"/>`);
+
+  const white = svg('#1d3a5f', `
+    <circle cx="120" cy="128" r="98" fill="#2c5585"/>
+    <path d="M22 300C24 236 58 206 92 198h56c34 8 68 38 70 102z" fill="#f4f1ea"/>
+    <path d="M94 176h52v36l-26 24-26-24z" fill="#9fb0c4"/>
+    <path d="M70 112c0 58 22 90 50 90s50-32 50-90z" fill="#dfe6ee"/>
+    <path d="M120 202c28 0 50-32 50-90h-22c2 44-8 76-28 90z" fill="#bccadb"/>
+    <path d="M64 104h112v20c-30 12-82 12-112 0z" fill="#8ea3bc"/>
+    <path d="M104 142c0-11 7-17 17-17s17 7 17 16c0 13-16 13-16 25" fill="none" stroke="#1d3a5f" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="122" cy="183" r="6" fill="#1d3a5f"/>
+    <path d="M30 100c22-16 44-14 50-16 4-34 10-58 26-60 8-1 10 5 16 5s10-6 18-4c14 3 18 28 21 59 8 2 28 0 49 16 4 4 0 9-6 10-50 14-118 14-168 0-6-1-10-6-6-10z" fill="#fffdf8"/>
+    <path d="M80 84c26 8 56 8 81 0l-2-17c-24 7-52 7-77 0z" fill="#1d3a5f"/>
+    <path d="M104 34c4 10 10 14 18 14s13-5 16-13" fill="none" stroke="#cfd6de" stroke-width="4" stroke-linecap="round"/>
+    <path d="M92 196 60 212l20 40 40 48V236z" fill="#dcd8cf"/><path d="M148 196l32 16-20 40-40 48v-64z" fill="#cdc8bd"/>
+    <path d="M120 230l-24-12v26zM120 230l24-12v26z" fill="#1d3a5f"/><circle cx="120" cy="231" r="6" fill="#2c5585"/>`);
+
+  const civ = svg('#e9a92f', `
+    <circle cx="120" cy="128" r="98" fill="#f5c556"/>
+    <path d="M26 300C28 238 60 210 94 202h52c34 8 66 36 68 98z" fill="#1f7a5c"/>
+    <path d="M98 180h44v28c-8 16-36 16-44 0z" fill="#c98d68"/>
+    <path d="M70 108c0 62 20 94 50 94s50-32 50-94z" fill="#f2bd94"/>
+    <path d="M72 104c-6 20-6 40 0 54 4-12 8-26 8-46zM168 104c6 20 6 40 0 54-4-12-8-26-8-46z" fill="#2a1c1a"/>
+    <path d="M66 104h108v14c-30 10-78 10-108 0z" fill="#c4835c"/>
+    <ellipse cx="99" cy="138" rx="11" ry="13" fill="#fff"/><ellipse cx="141" cy="138" rx="11" ry="13" fill="#fff"/>
+    <circle cx="101" cy="139" r="7" fill="#2a1c1a"/><circle cx="139" cy="139" r="7" fill="#2a1c1a"/>
+    <circle cx="103.500" cy="136" r="2.400" fill="#fff"/><circle cx="141.500" cy="136" r="2.400" fill="#fff"/>
+    <path d="M88 121c6-4 14-4 19 0M133 121c6-4 14-4 19 0" fill="none" stroke="#2a1c1a" stroke-width="4.500" stroke-linecap="round"/>
+    <circle cx="86" cy="160" r="8" fill="#ea8f74"/><circle cx="154" cy="160" r="8" fill="#ea8f74"/>
+    <path d="M117 150c-3 5 0 8 5 7" fill="none" stroke="#a8623f" stroke-width="4" stroke-linecap="round"/>
+    <path d="M100 168c6 16 34 16 40 0z" fill="#7c2c28"/><path d="M104 168h32l-2 5h-28z" fill="#fff"/>
+    <path d="M120 22c5 0 8 3 12 8l80 70c5 5 2 11-6 12-54 12-118 12-172 0-8-1-11-7-6-12l80-70c4-5 7-8 12-8z" fill="#f3e2b3"/>
+    <path d="M120 22c5 0 8 3 12 8l80 70c5 5 2 11-6 12-20 4-42 7-64 8z" fill="#dfc488"/>
+    <path d="M92 58c18 7 38 7 56 0M64 82c36 12 76 12 112 0" fill="none" stroke="#b8965a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M94 202l26 32 26-32 10 6-24 46h-24l-24-46z" fill="#c8322b"/><path d="M108 254l12-20 12 20 6 42-18-10-18 10z" fill="#a52722"/>`);
+
+  return { civ, imp, white };
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+
+const R = globalThis.Rules;
+const P = globalThis.Pack;
+const ART = globalThis.ART || {};
+const WORDS = globalThis.WORDS || [];
+const KEY = 'undercover.v1';
+const MAX_PLAYERS = 30;
+const LOCK_MS = 450;
+
+const T = {
+  vi: {
+    players: 'Người chơi', namePh: 'Tên người chơi', add: 'Thêm', count: n => `${n}/${MAX_PLAYERS}`,
+    noPlayers: 'Nhập tên rồi bấm Enter. Cần ít nhất 3 người.',
+    edit: n => `Sửa tên ${n}`, remove: n => `Xoá ${n}`, save: 'Lưu',
+    dup: n => `Có "${n}" rồi, đặt tên khác nha.`, full: 'Tối đa 30 người thôi.',
+    roles: 'Chia vai', suggest: 'Gợi ý', civ: 'Dân', imp: 'Imposter', white: 'Mũ trắng',
+    less: r => `Bớt ${r}`, more: r => `Thêm ${r}`,
+    err: {
+      size: n => n < 3 ? `Cần thêm ${3 - n} người nữa.` : 'Tối đa 30 người thôi.',
+      total: (n, s) => `Đang chia ${s} vai cho ${n} người. Chỉnh lại hoặc bấm Gợi ý.`,
+      noImp: () => 'Phải có ít nhất 1 Imposter.',
+      tooManyImp: () => 'Imposter phải ít hơn Dân.',
+      tooManyWhite: () => 'Mũ trắng phải ít hơn Dân.'
+    },
+    cats: 'Chủ đề', random: 'Ngẫu nhiên', randomNote: 'Tên chủ đề được giấu tới cuối ván.',
+    noCats: 'Chưa có bộ từ nào.',
+    roleLabel: 'Vai của bạn', plural: { civ: 'Dân', imp: 'Imposter', white: 'Mũ trắng' },
+    adult: 'Chủ đề 18+', adultNote: 'Nhậu nhẹt, tình ái, joke người lớn.',
+    adultTitle: 'Bật chủ đề 18+?', adultBody: 'Có cả joke tình dục. Chỉ bật khi cả bàn đều đủ 18 tuổi và thấy thoải mái.',
+    adultOk: 'Cả bàn đủ 18', cancel: 'Thôi',
+    options: 'Luật chơi', hide: 'Giấu vai', hideNote: 'Dân và Imposter không biết mình phe nào.',
+    kill: 'Diệt sạch mũ trắng', killNote: 'Dân phải loại cả Mũ trắng mới thắng.',
+    deal: 'Chia bài', lang: 'Ngôn ngữ', toDark: 'Chuyển nền tối', toLight: 'Chuyển nền sáng',
+    swap: 'Đổi từ', swapTitle: 'Đổi cặp từ?', swapBody: 'Chia lại từ thẻ đầu tiên.', swapOk: 'Đổi',
+    quit: 'Thoát ván', quitTitle: 'Bỏ ván đang chơi?', quitBody: 'Danh sách người chơi vẫn được giữ.',
+    quitOk: 'Bỏ ván', stay: 'Chơi tiếp',
+    passTo: 'Đưa máy cho', tapFlip: 'Chạm để lật', flipHint: 'Đúng tên mình thì mới lật nha.',
+    yourWord: 'Từ của bạn', youImp: 'Bạn là Imposter', memo: 'Nhớ kỹ, đừng để ai thấy.',
+    noWordBig: 'Mũ trắng', noWordNote: 'Không có từ. Nghe rồi đoán.',
+    next: n => `Úp lại, chuyền cho ${n}`, start: 'Úp lại, bắt đầu chơi',
+    starter: 'mở đầu', clockwise: 'Rồi đi theo chiều kim đồng hồ.',
+    alive: 'Còn lại', tapCard: 'Chạm vào một thẻ để xem hoặc vote.', category: 'Chủ đề', secret: 'bí mật',
+    undo: 'Hoàn tác', undoLong: 'Bấm nhầm? Hoàn tác', dead: 'đã bị loại', close: 'Đóng', back: 'Quay lại',
+    forgot: 'Quên từ', forgotNote: 'Chỉ xem từ, không lộ vai',
+    peek: 'Xem lén', peekNote: 'Cho người ngoài cuộc. Không tính là chết',
+    vote: 'Vote loại người này', voteNote: 'Ghi nhận bị loại và lật vai',
+    hold: 'Giữ để xem', holdHidden: 'Thả tay là úp lại',
+    onlyOwner: n => `Chỉ ${n} được nhìn màn hình.`, noWord: 'Không có từ',
+    voteTitle: n => `Loại ${n}?`, voteBody: 'Cả bàn chốt chưa? Vai sẽ được lật ngay.', voteOk: 'Loại',
+    out: n => `${n} bị loại`, was: 'Vai là', cont: 'Tiếp tục', toGuess: 'Cho đoán từ', toResult: 'Xem kết quả',
+    guessHand: n => `Đưa máy cho ${n}`, guessHandNote: 'Đoán từ của Dân, chỉ một lần.', iAm: n => `Mình là ${n}`,
+    guessTitle: 'Từ của Dân là gì?', guessQuiet: 'Gõ, đừng nói to.', guessPh: 'Gõ từ bạn đoán', guessSend: 'Chốt',
+    right: 'Đúng rồi!', wrong: 'Sai rồi!', rightNote: 'Mũ trắng thắng.', wrongNote: 'Từ vẫn được giữ kín.',
+    win: { civ: 'Dân thắng', imp: 'Imposter thắng', white: 'Mũ trắng thắng' },
+    civWord: 'Từ của Dân', impWord: 'Từ của Imposter', who: 'Ai là ai',
+    again: 'Ván mới', toSetup: 'Về cài đặt',
+    mine: 'Từ của bạn', mineTag: 'tự thêm',
+    ai: 'Nhờ AI viết', topic: 'Chủ đề', topicPh: 'Ví dụ: đồ ăn vặt', qty: 'Số cặp', adultPack: 'Bộ 18+',
+    adultPackNote: 'Chỉ chơi được khi bật chủ đề 18+.',
+    copyPrompt: 'Copy câu lệnh cho AI', copied: 'Đã copy. Dán vào AI rồi mang kết quả về đây.',
+    copyFail: 'Không copy tự động được. Chữ đã được bôi sẵn, bạn copy bằng tay.',
+    paste: 'Dán hoặc gõ', pasteLabel: 'Các cặp từ', format: 'Mỗi dòng một cặp, dòng # là tên chủ đề:',
+    example: '# Đồ ăn vặt\nCóc lắc / Xoài lắc', addPairs: 'Thêm vào',
+    added: (a, d) => (a ? `Đã thêm ${a} cặp.` : 'Không có cặp mới.') + (d ? ` Bỏ qua ${d} cặp đã có.` : ''),
+    nothing: 'Chưa thấy cặp từ nào.', badLines: 'Dòng chưa nhận được:',
+    line: (n, why) => `Dòng ${n}: ${why}`,
+    why: { format: 'cần đúng 2 từ, cách nhau bằng dấu /', same: 'hai từ giống hệt nhau' },
+    hidden18: 'Bộ 18+ đang bị ẩn. Bật "Chủ đề 18+" thì mới chơi được.',
+    otherLang: 'Bộ tiếng Anh chỉ hiện khi chuyển app sang EN.',
+    loaded: 'Đã nạp', none: 'Chưa có bộ từ riêng.', pairs: n => `${n} cặp`,
+    show: 'Hiện từ (lộ từ)', hideWords: 'Ẩn từ', del: 'Xoá',
+    delTitle: n => `Xoá "${n}"?`, delBody: n => `${n} cặp từ sẽ mất, không lấy lại được.`,
+    copyAll: 'Copy tất cả', copiedAll: 'Đã copy toàn bộ. Cất đâu đó hoặc gửi cho bạn bè.',
+    noStore: 'Máy này không lưu được: các bộ từ chỉ còn tới khi đóng trang.'
+  },
+  en: {
+    players: 'Players', namePh: 'Player name', add: 'Add', count: n => `${n}/${MAX_PLAYERS}`,
+    noPlayers: 'Type a name and press Enter. You need at least 3.',
+    edit: n => `Rename ${n}`, remove: n => `Remove ${n}`, save: 'Save',
+    dup: n => `"${n}" is already in. Pick another name.`, full: '30 players is the limit.',
+    roles: 'Roles', suggest: 'Suggest', civ: 'Civilian', imp: 'Impostor', white: 'Mr. White',
+    less: r => `Fewer: ${r}`, more: r => `More: ${r}`,
+    err: {
+      size: n => n < 3 ? `Add ${3 - n} more player${3 - n > 1 ? 's' : ''}.` : '30 players is the limit.',
+      total: (n, s) => `${s} roles for ${n} players. Adjust them or tap Suggest.`,
+      noImp: () => 'You need at least 1 Impostor.',
+      tooManyImp: () => 'Impostors must be fewer than Civilians.',
+      tooManyWhite: () => 'Mr. Whites must be fewer than Civilians.'
+    },
+    cats: 'Categories', random: 'Random', randomNote: 'The category stays hidden until the end.',
+    noCats: 'No word lists yet.',
+    roleLabel: 'Your role', plural: { civ: 'Civilians', imp: 'Impostors', white: 'Mr. Whites' },
+    adult: '18+ categories', adultNote: 'Drinking, dating, adult jokes.',
+    adultTitle: 'Turn on 18+?', adultBody: 'Includes sexual jokes. Only if everyone at the table is 18 or older and fine with it.',
+    adultOk: 'We are all 18+', cancel: 'Cancel',
+    options: 'House rules', hide: 'Hidden roles', hideNote: 'Civilians and Impostors do not know their side.',
+    kill: 'Eliminate Mr. White too', killNote: 'Civilians must also vote out Mr. White to win.',
+    deal: 'Deal cards', lang: 'Language', toDark: 'Switch to dark', toLight: 'Switch to light',
+    swap: 'New words', swapTitle: 'Change the words?', swapBody: 'Dealing restarts from the first card.', swapOk: 'Change',
+    quit: 'Leave game', quitTitle: 'Leave this game?', quitBody: 'Your player list is kept.',
+    quitOk: 'Leave', stay: 'Keep playing',
+    passTo: 'Pass the phone to', tapFlip: 'Tap to flip', flipHint: 'Only flip it if that is your name.',
+    yourWord: 'Your word', youImp: 'You are the Impostor', memo: 'Remember it. Keep it to yourself.',
+    noWordBig: 'Mr. White', noWordNote: 'No word. Listen and guess.',
+    next: n => `Hide and pass to ${n}`, start: 'Hide and start playing',
+    starter: 'starts', clockwise: 'Then go clockwise.',
+    alive: 'Still in', tapCard: 'Tap a card to check or vote.', category: 'Category', secret: 'secret',
+    undo: 'Undo', undoLong: 'Wrong tap? Undo', dead: 'out', close: 'Close', back: 'Back',
+    forgot: 'Forgot my word', forgotNote: 'Shows the word only, not the role',
+    peek: 'Peek', peekNote: 'For onlookers. Nobody is eliminated',
+    vote: 'Vote this player out', voteNote: 'Records the vote and reveals the role',
+    hold: 'Hold to see', holdHidden: 'Let go to hide',
+    onlyOwner: n => `Only ${n} should look.`, noWord: 'No word',
+    voteTitle: n => `Vote out ${n}?`, voteBody: 'Is the table sure? The role is revealed right away.', voteOk: 'Vote out',
+    out: n => `${n} is out`, was: 'Role', cont: 'Continue', toGuess: 'Let them guess', toResult: 'See the result',
+    guessHand: n => `Hand the phone to ${n}`, guessHandNote: 'One guess at the Civilians\' word.', iAm: n => `I am ${n}`,
+    guessTitle: 'What is the Civilians\' word?', guessQuiet: 'Type it, don\'t say it.', guessPh: 'Type your guess', guessSend: 'Lock in',
+    right: 'Correct!', wrong: 'Wrong!', rightNote: 'Mr. White wins.', wrongNote: 'The word stays secret.',
+    win: { civ: 'Civilians win', imp: 'Impostors win', white: 'Mr. White wins' },
+    civWord: 'Civilian word', impWord: 'Impostor word', who: 'Who was who',
+    again: 'New game', toSetup: 'Back to setup',
+    mine: 'Your words', mineTag: 'yours',
+    ai: 'Ask an AI', topic: 'Topic', topicPh: 'For example: street food', qty: 'Number of pairs', adultPack: '18+ set',
+    adultPackNote: 'Only playable when 18+ categories are on.',
+    copyPrompt: 'Copy the AI prompt', copied: 'Copied. Paste it into an AI and bring the answer back.',
+    copyFail: 'Could not copy. The text is selected, copy it by hand.',
+    paste: 'Paste or type', pasteLabel: 'Word pairs', format: 'One pair per line, a # line names the category:',
+    example: '# Street food\nTaco / Burrito', addPairs: 'Add them',
+    added: (a, d) => (a ? `Added ${a} pair${a === 1 ? '' : 's'}.` : 'Nothing new.') + (d ? ` Skipped ${d} already there.` : ''),
+    nothing: 'No word pairs found.', badLines: 'Lines not understood:',
+    line: (n, why) => `Line ${n}: ${why}`,
+    why: { format: 'needs exactly 2 words separated by /', same: 'both words are the same' },
+    hidden18: 'The 18+ set is hidden. Turn on "18+ categories" to play it.',
+    otherLang: 'Vietnamese sets only show when the app is set to VI.',
+    loaded: 'Loaded', none: 'No sets of your own yet.', pairs: n => `${n} pair${n === 1 ? '' : 's'}`,
+    show: 'Show words (spoiler)', hideWords: 'Hide words', del: 'Delete',
+    delTitle: n => `Delete "${n}"?`, delBody: n => `${n} pairs will be gone for good.`,
+    copyAll: 'Copy all', copiedAll: 'Everything copied. Keep it somewhere or send it to friends.',
+    noStore: 'This phone cannot save: your sets last only until the page closes.'
+  }
+};
+
+const ICONS = {
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  eye: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  card: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9.5 9.5a2.5 2.5 0 113.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+  vote: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+  undo: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 010 10h-3"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>',
+  civ: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
+  imp: '<path d="M3 7c6-2.5 12-2.5 18 0 0 7-3 11-5.5 11-1.7 0-2.2-2-3.5-2s-1.8 2-3.5 2C6 18 3 14 3 7z"/><path d="M7 10.5h3M14 10.5h3"/>',
+  white: '<path d="M7 16V5h10v11M3 17c3 2.5 15 2.5 18 0M7 12.5h10"/>'
+};
+
+const DEFAULTS = () => ({
+  lang: 'vi', theme: 'light', names: [], roles: null, cats: [], adult: false,
+  hideRoles: true, mustKillWhite: false, usedKeys: [], custom: [],
+  game: null, dealIndex: 0, revealId: null, guessResult: null, hideCategory: false, catName: ''
+});
+
+const app = document.getElementById('app');
+const overlay = document.getElementById('overlay');
+let storageOK = true;
+try { localStorage.setItem(KEY + '.probe', '1'); localStorage.removeItem(KEY + '.probe'); } catch (e) { storageOK = false; }
+let S = load();
+let L = T[S.lang];
+let view = null; // 'words' while the custom-words screen is open; never saved
+
+function load() {
+  const d = DEFAULTS();
+  try {
+    const s = { ...d, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+    for (const k of ['names', 'cats', 'usedKeys', 'custom']) if (!Array.isArray(s[k])) s[k] = [];
+    for (const k of ['names', 'cats', 'usedKeys']) s[k] = s[k].filter(x => typeof x === 'string');
+    s.custom = s.custom.filter(c => c && typeof c.id === 'string' && c.name && Array.isArray(c.pairs));
+    if (!T[s.lang]) s.lang = 'vi';
+    if (s.game && !(Array.isArray(s.game.players) && Array.isArray(s.game.history) && s.game.players[s.dealIndex])) s.game = null;
+    return s;
+  } catch (e) {
+    return d;
+  }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; }
+}
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+/* Role art is only ever built once a role is public (or under a deliberate peek). ART is trusted markup. */
+function art(role) {
+  const el = h('span', { class: 'art' });
+  if (ART[role]) el.innerHTML = ART[role];
+  else el.append(icon(role));
+  return el;
+}
+const btn = (label, cls, onclick, attrs) => h('button', { type: 'button', class: `btn ${cls || ''}`, onclick, ...attrs }, label);
+/* Enter on the keyboard. No <form>: a sandboxed frame without allow-forms never fires submit. */
+const onEnter = (el, fn) => el.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  fn();
+});
+const iconBtn = (name, label, onclick, cls) =>
+  h('button', { type: 'button', class: `iconbtn ${cls || ''}`, 'aria-label': label, title: label, onclick }, icon(name));
+
+/* Shrinks display type until it fits its box, so long words and names never break mid-word. */
+function fit(el, min = 18) {
+  el.style.fontSize = '';
+  el.style.overflowWrap = '';
+  const style = getComputedStyle(el);
+  let size = parseFloat(style.fontSize);
+  const maxH = style.maxHeight.endsWith('px') ? parseFloat(style.maxHeight) : 0;
+  const lines = maxH ? maxH / size : 0;
+  const tooBig = () => el.scrollWidth > el.clientWidth + 1 || (lines && el.scrollHeight > lines * size + 2);
+  while (size > min && tooBig()) {
+    size -= 2;
+    el.style.fontSize = size + 'px';
+  }
+  if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = 'anywhere';
+}
+const fitAll = () => document.querySelectorAll('[data-fit]').forEach(el => fit(el));
+
+/* ---------- overlay ---------- */
+
+let closeOverlay = () => {};
+function openOverlay(kind, label, content) {
+  closeOverlay();
+  const opener = document.activeElement;
+  const panel = h('div', { class: kind, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1' }, content);
+  const scrim = h('div', { class: `scrim scrim-${kind}` }, panel);
+  const opened = Date.now();
+  /* The second tap of a double tap must not close or confirm what the first one opened. */
+  scrim.addEventListener('click', e => { if (e.isTrusted && Date.now() - opened < 250) { e.stopPropagation(); e.preventDefault(); } }, true);
+  scrim.addEventListener('click', e => { if (e.target === scrim) closeOverlay(); });
+  overlay.replaceChildren(scrim);
+  app.inert = true;
+  closeOverlay = () => {
+    closeOverlay = () => {};
+    releaseHold();
+    overlay.replaceChildren();
+    app.inert = false;
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+  };
+  panel.focus({ preventScroll: true });
+  fitAll();
+}
+function confirmBox(title, body, okLabel, cancelLabel, onOk) {
+  openOverlay('dialog', title, [
+    h('h2', null, title),
+    h('p', null, body),
+    h('div', { class: 'dialog-actions' },
+      btn(cancelLabel, '', () => closeOverlay()),
+      btn(okLabel, 'primary', () => { closeOverlay(); onOk(); }))
+  ]);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeOverlay(); });
+
+/* ---------- press and hold ---------- */
+
+let releaseHold = () => {};
+function holdPad(fill) {
+  const box = h('div', { class: 'peekview', 'aria-live': 'polite' });
+  const rest = () => box.replaceChildren(h('div', { class: 'cardback peekback' }));
+  let down = false;
+  const hide = () => {
+    if (!down) return;
+    down = false;
+    rest();
+    pad.classList.remove('held');
+  };
+  const show = () => {
+    if (down) return;
+    down = true;
+    box.replaceChildren(h('div', { class: 'peekface noselect' }, fill()));
+    pad.classList.add('held');
+    fitAll();
+    releaseHold = hide;
+  };
+  const pad = h('button', { type: 'button', class: 'holdpad' }, icon('eye'), h('b', null, L.hold), h('small', null, L.holdHidden));
+  pad.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    try { pad.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+    show();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) pad.addEventListener(ev, hide);
+  pad.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); show(); } });
+  pad.addEventListener('keyup', hide);
+  rest();
+  return [box, pad];
+}
+document.addEventListener('contextmenu', e => { if (e.target.closest('.noselect, .holdpad')) e.preventDefault(); });
+
+/* ---------- game plumbing ---------- */
+
+const inGame = () => !!S.game && S.game.phase !== 'over';
+const counts = g => ['civ', 'imp', 'white'].map(r => [r, g.players.filter(p => p.alive && p.role === r).length]);
+const allCats = () => [...WORDS, ...S.custom];
+/* The name is saved with the game, so it survives the set being deleted. */
+const catName = () => S.catName || S.game.categoryId;
+const catLine = () => `${L.category}: ${S.hideCategory ? L.secret : catName()}`;
+const visibleCats = () => allCats().filter(c => c.lang === S.lang && (S.adult || !c.adult) && c.pairs.length);
+const effectiveRoles = () => S.roles || (S.names.length >= 3 ? R.suggestRoles(S.names.length) : { civ: S.names.length, imp: 0, white: 0 });
+function rolesError() {
+  const n = S.names.length;
+  if (n < 3 || n > MAX_PLAYERS) return L.err.size(n);
+  const r = effectiveRoles();
+  const code = R.validateRoles(r, n);
+  return code ? L.err[code](n, r.civ + r.imp + r.white) : null;
+}
+
+function dealGame() {
+  if (rolesError()) return false;
+  const visible = visibleCats().map(c => c.id);
+  const selectedIds = S.cats.filter(id => visible.includes(id));
+  const pick = R.pickPair({ categories: allCats(), selectedIds, lang: S.lang, adult: S.adult, usedKeys: S.usedKeys }, Math.random);
+  if (!pick) return false;
+  if (pick.reset) {
+    const pool = selectedIds.length ? selectedIds : visible;
+    S.usedKeys = S.usedKeys.filter(k => !pool.includes(k.split('|')[0]));
+  }
+  S.usedKeys.push(pick.key);
+  S.hideCategory = !selectedIds.length;
+  S.catName = (allCats().find(c => c.id === pick.categoryId) || {}).name || '';
+  S.game = R.newGame({
+    names: [...S.names], roles: { ...effectiveRoles() }, pair: pick.pair, categoryId: pick.categoryId,
+    lang: S.lang, options: { hideRoles: S.hideRoles, mustKillWhite: S.mustKillWhite }
+  });
+  S.dealIndex = 0;
+  S.revealId = null;
+  S.guessResult = null;
+  save();
+  return true;
+}
+function quitGame() {
+  S.game = null;
+  S.revealId = null;
+  S.guessResult = null;
+  S.dealIndex = 0;
+  save();
+  render();
+}
+const askQuit = () => confirmBox(L.quitTitle, L.quitBody, L.quitOk, L.stay, quitGame);
+function undo() {
+  S.game = R.undo(S.game);
+  S.revealId = null;
+  S.guessResult = null;
+  save();
+  render();
+}
+
+/* ---------- screens ---------- */
+
+let hideDeal = () => {};
+
+function render() {
+  closeOverlay();
+  releaseHold();
+  hideDeal = () => {};
+  L = T[S.lang];
+  document.documentElement.lang = S.lang;
+  const g = S.game;
+  const screen = !g ? (view || 'setup') : g.phase === 'deal' ? 'deal' : S.revealId != null ? 'reveal'
+    : S.guessResult != null ? 'guessed' : g.phase === 'guess' ? 'guess' : g.phase === 'over' ? 'result' : 'play';
+  app.dataset.screen = screen;
+  app.replaceChildren(...{ setup, words, deal, play, reveal, guess, guessed, result }[screen]());
+  window.scrollTo(0, 0);
+  fitAll();
+  wake();
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = S.theme;
+  document.querySelector('meta[name=theme-color]').content = S.theme === 'dark' ? '#17151c' : '#e6e6e9';
+}
+
+function toggle(label, note, checked, onClick) {
+  const el = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(!!checked) },
+    h('span', { class: 'switch-text' }, h('b', null, label), h('small', null, note)), h('span', { class: 'knob', 'aria-hidden': 'true' }));
+  el.addEventListener('click', () => onClick(v => el.setAttribute('aria-checked', String(v))));
+  return el;
+}
+
+function setup() {
+  let editing = null;
+  const msg = h('p', { class: 'msg', role: 'alert' });
+  const input = h('input', {
+    type: 'text', class: 'field', placeholder: L.namePh, 'aria-label': L.namePh, maxlength: '24',
+    autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', autocapitalize: 'words', enterkeyhint: 'enter'
+  });
+  const clean = v => v.normalize('NFC').replace(/[\u00AD\u200B\u200E\u200F\u2060\uFEFF]/g, '').trim().replace(/\s+/g, ' ');
+  const taken = (name, skip) => S.names.some((n, i) => i !== skip && R.nameKey(n) === R.nameKey(name));
+  const countEl = h('span', { class: 'count' });
+  const list = h('ul', { class: 'names' });
+  const rolesBox = h('div');
+  const catsBox = h('div');
+  const startErr = h('p', { class: 'msg', role: 'status' });
+  const startBtn = btn(L.deal, 'primary big', () => {
+    if (clean(input.value)) { addName(); if (input.value) return; } // a name typed but not added yet
+    if (dealGame()) { enterGame(); render(); }
+  });
+
+  const changed = () => { save(); drawNames(); drawRoles(); drawStart(); };
+
+  function addName() {
+    const name = clean(input.value);
+    if (!name) return;
+    if (S.names.length >= MAX_PLAYERS) { msg.textContent = L.full; return; }
+    if (taken(name)) { msg.textContent = L.dup(name); input.select(); return; }
+    S.names.push(name);
+    input.value = '';
+    msg.textContent = '';
+    changed();
+    input.focus();
+  }
+
+  function drawNames() {
+    countEl.textContent = L.count(S.names.length);
+    if (!S.names.length) { list.replaceChildren(h('li', { class: 'hint' }, L.noPlayers)); return; }
+    list.replaceChildren(...S.names.map((name, i) => {
+      if (editing === i) {
+        const field = h('input', { type: 'text', class: 'field', maxlength: '24', value: name, 'aria-label': L.edit(name), autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' });
+        const rename = () => {
+          const next = clean(field.value);
+          if (next && taken(next, i)) { msg.textContent = L.dup(next); field.select(); return; }
+          if (next) S.names[i] = next;
+          editing = null;
+          msg.textContent = '';
+          changed();
+        };
+        onEnter(field, rename);
+        return h('li', { class: 'editing' }, h('div', { class: 'editform' }, field, btn(L.save, '', rename)));
+      }
+      return h('li', { class: 'name' },
+        h('button', { type: 'button', class: 'name-edit', 'aria-label': L.edit(name), onclick: () => {
+          editing = i; drawNames(); list.querySelector('input').select();
+        } }, h('i', null, i + 1), h('span', null, name)),
+        iconBtn('x', L.remove(name), () => { S.names.splice(i, 1); editing = null; msg.textContent = ''; changed(); }, 'name-del'));
+    }));
+  }
+
+  /* Changing impostors or whites moves the civilians the other way, so the total stays right. */
+  function step(role, d) {
+    const before = effectiveRoles();
+    const r = { ...before };
+    r[role] = Math.min(MAX_PLAYERS, Math.max(0, r[role] + d));
+    if (role !== 'civ') r.civ = Math.max(0, r.civ - (r[role] - before[role]));
+    S.roles = r;
+    save(); drawRoles(); drawStart();
+    const again = rolesBox.querySelector(`[data-step="${role}${d}"]`);
+    if (!again.disabled) again.focus({ preventScroll: true });
+  }
+  function drawRoles() {
+    const r = effectiveRoles();
+    rolesBox.replaceChildren(...['civ', 'imp', 'white'].map(role => {
+      const b = (d, name, label) => {
+        const el = iconBtn(name, label, () => step(role, d), 'stepbtn');
+        el.dataset.step = role + d;
+        el.disabled = d < 0 ? r[role] <= 0 : r[role] >= MAX_PLAYERS;
+        return el;
+      };
+      return h('div', { class: `stepper role-${role}` }, icon(role), h('span', { class: 'label' }, L[role]),
+        b(-1, 'minus', L.less(L[role])), h('output', null, r[role]), b(1, 'plus', L.more(L[role])));
+    }));
+  }
+
+  function drawCats() {
+    const cats = visibleCats();
+    const chosen = S.cats.filter(id => cats.some(c => c.id === id));
+    const chip = (label, on, onclick) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on), onclick }, label);
+    const redraw = i => { save(); drawCats(); catsBox.querySelectorAll('.chip')[i].focus({ preventScroll: true }); };
+    if (!cats.length) { catsBox.replaceChildren(h('p', { class: 'hint' }, L.noCats)); return; }
+    catsBox.replaceChildren(
+      h('div', { class: 'chips' },
+        chip(L.random, !chosen.length, () => { S.cats = []; redraw(0); }),
+        cats.map((c, i) => chip([c.name, c.adult && h('small', null, '18+'), c.id.startsWith('my-') && h('small', null, L.mineTag)], chosen.includes(c.id), () => {
+          S.cats = chosen.includes(c.id) ? chosen.filter(x => x !== c.id) : [...chosen, c.id];
+          redraw(i + 1);
+        }))),
+      ...(chosen.length ? [] : [h('p', { class: 'hint' }, L.randomNote)]));
+  }
+
+  function drawStart() {
+    const err = rolesError() || (visibleCats().length ? null : L.noCats);
+    startBtn.disabled = !!err;
+    startErr.textContent = err || '';
+  }
+
+  const option = (label, note, key) => toggle(label, note, S[key], set => { S[key] = !S[key]; set(S[key]); save(); });
+  const adultSwitch = toggle(L.adult, L.adultNote, S.adult, set => {
+    const apply = v => { S.adult = v; set(v); save(); drawCats(); drawStart(); };
+    if (S.adult) apply(false);
+    else confirmBox(L.adultTitle, L.adultBody, L.adultOk, L.cancel, () => apply(true));
+  });
+
+  drawNames(); drawRoles(); drawCats(); drawStart();
+  onEnter(input, addName);
+
+  const dark = S.theme === 'dark';
+  return [
+    h('header', { class: 'top' },
+      h('h1', null, 'Undercover'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': L.lang }, ['vi', 'en'].map(l =>
+        h('button', { type: 'button', 'aria-pressed': String(S.lang === l), onclick: () => { S.lang = l; save(); render(); } }, l.toUpperCase()))),
+      iconBtn(dark ? 'sun' : 'moon', dark ? L.toLight : L.toDark, () => { S.theme = dark ? 'light' : 'dark'; save(); applyTheme(); render(); })),
+    h('div', { class: 'cols' },
+      h('section', null,
+        h('h2', null, L.players, countEl),
+        h('div', { class: 'addform' }, input, btn(L.add, '', addName, { onpointerdown: e => e.preventDefault() })),
+        msg, list),
+      h('div', null,
+        h('section', null,
+          h('h2', null, L.roles, btn(L.suggest, 'small suggest', () => { S.roles = null; save(); drawRoles(); drawStart(); })),
+          rolesBox),
+        h('section', null,
+          h('h2', null, L.cats, btn([icon('pencil'), L.mine], 'small mine', openWords)),
+          catsBox, adultSwitch),
+        h('section', null, h('h2', null, L.options),
+          option(L.hide, L.hideNote, 'hideRoles'), option(L.kill, L.killNote, 'mustKillWhite')))),
+    h('footer', { class: 'bar' }, startErr, startBtn)
+  ];
+}
+
+/* ---------- custom words ---------- */
+
+function pushWords() {
+  try { history.pushState({ uc: 'words' }, ''); } catch (e) { /* file or sandbox */ }
+}
+function openWords() {
+  view = 'words';
+  pushWords();
+  render();
+}
+function closeWords() {
+  try {
+    if (history.state && history.state.uc === 'words') return history.back();
+  } catch (e) { /* sandbox */ }
+  view = null;
+  render();
+}
+
+/* Copies text; where the clipboard is refused, leaves it selected in the box for a manual copy. */
+async function copyText(text, note, fallback, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    fallback.replaceChildren();
+    note.textContent = done;
+  } catch (e) {
+    const box = h('textarea', { class: 'field copybox', readonly: true, rows: '7', 'aria-label': L.copyFail });
+    box.value = text;
+    fallback.replaceChildren(box);
+    note.textContent = L.copyFail;
+    box.focus();
+    box.select();
+    box.setSelectionRange(0, text.length);
+  }
+}
+
+function words() {
+  let adultPack = false;
+  const open = new Set();
+  const plain = { autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' };
+  const topic = h('input', { type: 'text', class: 'field', id: 'topic', placeholder: L.topicPh, maxlength: '60', ...plain });
+  const qty = h('input', { type: 'number', class: 'field', id: 'qty', min: '1', max: '200', value: '30', inputmode: 'numeric' });
+  const promptNote = h('p', { class: 'note', role: 'status' });
+  const promptFallback = h('div');
+  const area = h('textarea', { class: 'field pastebox', rows: '6', 'aria-label': L.pasteLabel, placeholder: L.example, ...plain });
+  const report = h('div', { role: 'status' });
+  const list = h('ul', { class: 'packs' });
+  const tools = h('div', { class: 'stack' });
+
+  function add() {
+    const parsed = P.parse(area.value, { lang: S.lang });
+    const merged = P.merge(S.custom, parsed.categories, WORDS);
+    if (merged.added) { S.custom = merged.categories; save(); area.value = ''; }
+    const lines = [];
+    if (merged.added || merged.duplicates) lines.push(h('p', { class: 'note' }, L.added(merged.added, merged.duplicates)));
+    else if (!parsed.errors.length) lines.push(h('p', { class: 'msg' }, L.nothing));
+    if (merged.added && parsed.categories.some(c => c.adult) && !S.adult) lines.push(h('p', { class: 'msg' }, L.hidden18));
+    if (merged.added && parsed.categories.some(c => c.lang !== S.lang)) lines.push(h('p', { class: 'msg' }, L.otherLang));
+    if (merged.added && !storageOK) lines.push(h('p', { class: 'msg' }, L.noStore));
+    if (parsed.errors.length) lines.push(h('p', { class: 'msg' }, L.badLines),
+      h('ul', { class: 'badlines' }, parsed.errors.map(e => h('li', null, h('b', null, L.line(e.line, L.why[e.code])), h('code', null, e.text)))));
+    report.replaceChildren(...lines);
+    drawList();
+    report.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* Only names and counts by default: whoever adds words is usually a player too. */
+  function drawList() {
+    tools.replaceChildren();
+    if (!S.custom.length) { list.replaceChildren(h('li', { class: 'hint' }, L.none)); return; }
+    list.replaceChildren(...S.custom.map(c => {
+      const shown = open.has(c.id);
+      return h('li', { class: 'pack' },
+        h('div', { class: 'pack-head' },
+          h('b', null, c.name),
+          h('small', null, `${L.pairs(c.pairs.length)} · ${c.lang.toUpperCase()}${c.adult ? ' · 18+' : ''}`)),
+        h('div', { class: 'pack-actions' },
+          btn(shown ? L.hideWords : L.show, 'small', () => { if (shown) open.delete(c.id); else open.add(c.id); drawList(); }, { 'aria-expanded': String(shown) }),
+          btn(L.del, 'small', () => confirmBox(L.delTitle(c.name), L.delBody(c.pairs.length), L.del, L.cancel, () => {
+            S.custom = S.custom.filter(x => x.id !== c.id);
+            S.cats = S.cats.filter(id => id !== c.id);
+            S.usedKeys = S.usedKeys.filter(k => k.split('|')[0] !== c.id);
+            save();
+            drawList();
+          }))),
+        shown && h('ul', { class: 'pairlist' }, c.pairs.map(p => h('li', null, p.join(' / ')))));
+    }));
+    const note = h('p', { class: 'note', role: 'status' });
+    const fallback = h('div');
+    tools.append(btn(L.copyAll, 'wide', () => copyText(P.format(S.custom), note, fallback, L.copiedAll)), note, fallback);
+  }
+  drawList();
+
+  return [
+    h('header', { class: 'top' }, iconBtn('back', L.back, closeWords), h('h1', null, L.mine)),
+    ...(storageOK ? [] : [h('p', { class: 'msg' }, L.noStore)]),
+    h('section', null,
+      h('h2', null, L.ai),
+      h('div', { class: 'formrow' },
+        h('label', { for: 'topic' }, L.topic, topic),
+        h('label', { for: 'qty', class: 'qtylabel' }, L.qty, qty)),
+      toggle(L.adultPack, L.adultPackNote, false, set => { adultPack = !adultPack; set(adultPack); }),
+      btn(L.copyPrompt, 'wide', () => copyText(P.prompt({
+        lang: S.lang, topic: topic.value.trim(), count: Math.min(200, Math.max(1, parseInt(qty.value, 10) || 30)), adult: adultPack
+      }), promptNote, promptFallback, L.copied)),
+      promptNote, promptFallback),
+    h('section', null,
+      h('h2', null, L.paste),
+      h('p', { class: 'hint' }, L.format),
+      h('pre', { class: 'example' }, L.example),
+      area,
+      h('div', { class: 'stack addrow' }, btn(L.addPairs, 'primary big', add)),
+      report),
+    h('section', null, h('h2', null, L.loaded), list, tools)
+  ];
+}
+
+/* ---------- deal ---------- */
+
+function deal() {
+  const g = S.game;
+  const stage = h('div', { class: 'stage' });
+  const foot = h('div', { class: 'dealfoot' });
+  const progress = h('span', { class: 'progress' });
+  let up = false, lockedUntil = 0;
+
+  function faceDown() {
+    const p = g.players[S.dealIndex];
+    up = false;
+    progress.textContent = `${S.dealIndex + 1}/${g.players.length}`;
+    stage.replaceChildren(h('button', { type: 'button', class: 'card cardback noselect', onclick: faceUp },
+      h('span', { class: 'plate' },
+        h('small', null, L.passTo),
+        h('span', { class: 'who display', 'data-fit': '' }, p.name),
+        h('span', { class: 'action' }, L.tapFlip))));
+    foot.replaceChildren(h('p', { class: 'hint' }, L.flipHint));
+    fitAll();
+  }
+  /* Civilian and impostor faces must come out of this one template unchanged when roles are hidden. No art here. */
+  function faceUp() {
+    if (Date.now() < lockedUntil) return;
+    lockedUntil = Date.now() + LOCK_MS;
+    const p = g.players[S.dealIndex];
+    const last = S.dealIndex === g.players.length - 1;
+    const white = p.role === 'white';
+    const label = white ? L.roleLabel : !g.options.hideRoles && p.role === 'imp' ? L.youImp : L.yourWord;
+    up = true;
+    stage.replaceChildren(h('div', { class: 'card face noselect', tabindex: '-1' },
+      h('span', { class: 'who-small' }, p.name),
+      h('span', { class: 'face-label' }, label),
+      h('span', { class: 'word display', 'data-fit': '' }, white ? L.noWordBig : p.word),
+      h('span', { class: 'face-note' }, white ? L.noWordNote : L.memo)));
+    foot.replaceChildren(btn(last ? L.start : L.next(g.players[S.dealIndex + 1].name), 'primary big', advance));
+    fitAll();
+    stage.firstChild.focus({ preventScroll: true });
+  }
+  function advance() {
+    if (Date.now() < lockedUntil) return;
+    lockedUntil = Date.now() + LOCK_MS;
+    if (S.dealIndex === g.players.length - 1) {
+      stage.replaceChildren();
+      S.game = R.beginPlay(S.game);
+      save();
+      render();
+      return;
+    }
+    S.dealIndex++;
+    save();
+    faceDown();
+  }
+  faceDown();
+  /* render() clears hideDeal before calling us, so this stays bound to the screen being built. */
+  hideDeal = () => { if (up) faceDown(); };
+
+  return [
+    h('header', { class: 'top' },
+      iconBtn('back', L.quit, askQuit),
+      h('div', { class: 'top-mid' }, progress, h('span', { class: 'muted' }, catLine())),
+      btn([icon('swap'), L.swap], 'small swapbtn', () =>
+        confirmBox(L.swapTitle, L.swapBody, L.swapOk, L.cancel, () => { if (dealGame()) render(); }))),
+    stage, foot
+  ];
+}
+
+/* ---------- play ---------- */
+
+function roleTag(role) {
+  return h('span', { class: `roletag role-${role}` }, icon(role), h('span', null, L[role]));
+}
+
+function play() {
+  const g = S.game;
+  const starter = g.players[g.starterId];
+  return [
+    h('header', { class: 'top' },
+      iconBtn('back', L.quit, askQuit),
+      h('div', { class: 'top-mid' }, h('span', { class: 'muted' }, catLine())),
+      g.history.length ? btn([icon('undo'), L.undo], 'small', undo) : h('span', { class: 'spacer' })),
+    h('div', { class: 'starter' },
+      h('p', null, h('strong', { class: 'display' }, starter.name), ' ', h('span', null, L.starter)),
+      h('small', null, L.clockwise)),
+    h('p', { class: 'counts' }, h('span', null, L.alive),
+      counts(g).map(([r, n]) => h('b', { class: `role-${r}` }, icon(r), `${n} ${(n === 1 ? L : L.plural)[r]}`))),
+    h('ul', { class: 'grid' }, g.players.map(p =>
+      h('li', null, h('button', {
+        type: 'button', class: `pcard noselect ${p.alive ? 'cardback' : 'out role-' + p.role}`,
+        'data-id': p.id, 'aria-label': p.alive ? p.name : `${p.name}, ${L[p.role]}, ${L.dead}`,
+        onclick: () => cardSheet(p.id)
+      },
+        !p.alive && art(p.role),
+        h('span', { class: 'pname display' }, p.name),
+        !p.alive && h('span', { class: 'rolename' }, L[p.role]))))),
+    h('p', { class: 'hint center tip' }, L.tapCard)
+  ];
+}
+
+function cardSheet(id) {
+  const p = S.game.players[id];
+  const head = () => h('div', { class: 'sheet-head' },
+    h('h2', { class: 'display', 'data-fit': '' }, p.name), iconBtn('x', L.close, () => closeOverlay()));
+  const show = content => openOverlay('sheet', p.name, [head(), content]);
+  const action = (cls, ico, label, note, onclick) =>
+    h('button', { type: 'button', class: `action-row ${cls}`, onclick }, icon(ico), h('span', null, h('b', null, label), h('small', null, note)));
+  const secret = (note, fill) => show([
+    note && h('p', { class: 'hint center' }, note),
+    h('div', { class: 'holdbox' }, holdPad(fill)),
+    btn(L.back, 'wide', () => cardSheet(id))
+  ]);
+  const word = () => h('span', { class: 'word display', 'data-fit': '' }, p.word == null ? L.noWord : p.word);
+  const forgot = () => secret(L.onlyOwner(p.name), () => h('div', { class: 'peektext' }, h('span', { class: 'face-label' }, L.yourWord), word()));
+  const peek = () => secret(null, () => [art(p.role), h('div', { class: 'peektext' }, roleTag(p.role), word())]);
+  const vote = () => confirmBox(L.voteTitle(p.name), L.voteBody, L.voteOk, L.cancel, () => {
+    const next = R.eliminate(S.game, id);
+    if (next === S.game) return;
+    S.game = next;
+    S.revealId = id;
+    save();
+    render();
+  });
+  show(p.alive
+    ? [action('forgot', 'card', L.forgot, L.forgotNote, forgot),
+       action('peek', 'eye', L.peek, L.peekNote, peek),
+       h('hr'),
+       action('vote', 'vote', L.vote, L.voteNote, vote)]
+    : [h('p', { class: 'deadline' }, roleTag(p.role), h('span', null, L.dead)),
+       action('peek', 'eye', L.peek, L.peekNote, peek)]);
+}
+
+/* ---------- reveal, guess, result ---------- */
+
+function reveal() {
+  const g = S.game;
+  const p = g.players[S.revealId];
+  const label = g.phase === 'guess' ? L.toGuess : g.phase === 'over' ? L.toResult : L.cont;
+  return [
+    h('div', { class: 'center-screen' },
+      h('h1', { class: 'display', 'data-fit': '' }, L.out(p.name)),
+      h('div', { class: `rolecard flip role-${p.role}` },
+        art(p.role), h('span', { class: 'face-label' }, L.was), h('span', { class: 'word display', 'data-fit': '' }, L[p.role]))),
+    h('footer', { class: 'stack' },
+      btn(label, 'primary big', () => { S.revealId = null; save(); render(); }),
+      btn([icon('undo'), L.undoLong], 'quiet', undo))
+  ];
+}
+
+function guess() {
+  const g = S.game;
+  const p = g.players[g.pendingGuessId];
+  const body = h('div', { class: 'center-screen' },
+    h('div', { class: 'cardback minicard' }),
+    h('h1', { class: 'display', 'data-fit': '' }, L.guessHand(p.name)),
+    h('p', null, L.guessHandNote));
+  const open = () => {
+    /* A fresh name each time keeps the keyboard from offering an earlier guess. */
+    const input = h('input', {
+      type: 'text', class: 'field guessfield', placeholder: L.guessPh, 'aria-label': L.guessTitle, name: 'g' + Date.now(),
+      autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done'
+    });
+    const submit = () => {
+      if (!input.value.trim() || S.game.phase !== 'guess') return;
+      const res = R.submitGuess(S.game, input.value);
+      input.value = '';
+      S.game = res.state;
+      S.guessResult = res.correct;
+      save();
+      render();
+    };
+    const send = btn(L.guessSend, 'primary big', submit, { disabled: true });
+    input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
+    onEnter(input, submit);
+    app.replaceChildren(h('div', { class: 'guessform' },
+      h('h1', { class: 'display' }, L.guessTitle), h('p', { class: 'quiet-note' }, L.guessQuiet),
+      h('div', { class: 'guessrow' }, input, send),
+      btn([icon('undo'), L.undoLong], 'quiet', undo)));
+    input.focus();
+  };
+  return [body, h('footer', { class: 'stack' },
+    btn(L.iAm(p.name), 'primary big', open), btn([icon('undo'), L.undoLong], 'quiet', undo))];
+}
+
+function guessed() {
+  const g = S.game, ok = S.guessResult;
+  return [
+    h('div', { class: 'center-screen' },
+      h('div', { class: `stamp ${ok ? 'ok' : 'no'}`, role: 'status' }, h('h1', { class: 'display' }, ok ? L.right : L.wrong)),
+      h('p', null, ok ? L.rightNote : L.wrongNote)),
+    h('footer', { class: 'stack' },
+      btn(g.phase === 'over' ? L.toResult : L.cont, 'primary big', () => { S.guessResult = null; save(); render(); }))
+  ];
+}
+
+function result() {
+  const g = S.game;
+  const wordBox = (label, word, role) => h('div', { class: `wordbox role-${role}` },
+    h('span', { class: 'face-label' }, label), h('span', { class: 'word display', 'data-fit': '' }, word));
+  return [
+    h('div', { class: `banner win-${g.winner}` }, art(g.winner), h('h1', { class: 'display', 'data-fit': '' }, L.win[g.winner])),
+    h('div', { class: 'words' }, wordBox(L.civWord, g.civWord, 'civ'), wordBox(L.impWord, g.impWord, 'imp')),
+    h('p', { class: 'center muted' }, `${L.category}: ${catName()}`),
+    h('h2', null, L.who),
+    h('ul', { class: 'roster' }, g.players.map(p =>
+      h('li', { class: p.alive ? '' : 'out' }, art(p.role), h('span', { class: 'pname' }, p.name), !p.alive && h('small', null, L.dead), roleTag(p.role)))),
+    h('footer', { class: 'bar' },
+      btn(L.again, 'primary big', () => { if (dealGame()) { enterGame(); render(); } else quitGame(); }),
+      btn(L.toSetup, 'wide', quitGame))
+  ];
+}
+
+/* ---------- leaving, sleeping, resizing ---------- */
+
+let lock = null, locking = false;
+async function wake() {
+  if (!navigator.wakeLock || locking) return;
+  locking = true;
+  try {
+    if (inGame() && !lock && document.visibilityState === 'visible') {
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { lock = null; });
+    } else if (!inGame() && lock) {
+      const held = lock;
+      lock = null;
+      await held.release();
+    }
+  } catch (e) { /* denied or unsupported: the screen may sleep */ }
+  locking = false;
+}
+
+/* A history entry lets the phone's Back gesture ask first instead of leaving the game. */
+function enterGame() {
+  try { if (!history.state || history.state.uc !== 'game') history.pushState({ uc: 'game' }, ''); } catch (e) { /* file or sandbox */ }
+}
+window.addEventListener('popstate', () => {
+  if (overlay.firstChild) {
+    closeOverlay();
+    if (view) pushWords(); else if (S.game) enterGame();
+    return;
+  }
+  if (view) { view = null; render(); return; }
+  if (!S.game) return;
+  if (inGame()) { enterGame(); askQuit(); return; }
+  if (S.revealId == null && S.guessResult == null) { quitGame(); return; }
+  enterGame();
+  S.revealId = S.guessResult = null;
+  save();
+  render();
+});
+window.addEventListener('beforeunload', e => {
+  if (!inGame()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+function conceal() { releaseHold(); hideDeal(); }
+window.addEventListener('blur', conceal);
+window.addEventListener('pagehide', conceal);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') conceal();
+  else wake();
+});
+document.addEventListener('pointerdown', wake);
+window.addEventListener('resize', fitAll);
+/* When the on-screen keyboard opens, keep the field being typed in and its button above it. */
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+  const el = document.activeElement;
+  if (!el || !el.matches('input, textarea')) return;
+  el.scrollIntoView({ block: el.matches('.pastebox, .guessfield') ? 'start' : 'nearest' });
+});
+
+applyTheme();
+if (S.game) enterGame();
+try { render(); } catch (e) { quitGame(); } // a damaged saved game must not lock the app
+})();
+
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
