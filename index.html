@@ -1816,7 +1816,11 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', () =
 
 applyTheme();
 if (S.game) enterGame();
-if (['#luat', '#rules'].includes(location.hash)) view = 'rules'; // link straight to the rules
+const rulesLang = { '#luat': 'vi', '#rules': 'en' }[location.hash]; // link straight to the rules, in that language
+if (rulesLang) {
+  view = 'rules';
+  if (!S.game) S.lang = rulesLang;
+}
 try { render(); } catch (e) { quitGame(); } // a damaged saved game must not lock the app
 })();
 

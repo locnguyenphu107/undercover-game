@@ -1,7 +1,7 @@
 <p align="center"><img src="icon-512.png" width="112" alt="Undercover"></p>
 <h1 align="center">Undercover</h1>
-<p align="center">Trò chơi đoán vai cho nhóm bạn: một điện thoại, chuyền tay nhau, chơi được cả khi mất mạng.</p>
-<p align="center"><a href="https://locnguyenphu107.github.io/undercover-game/"><b>Chơi ngay</b></a> · <a href="https://locnguyenphu107.github.io/undercover-game/#luat">Luật chơi</a> · <a href="README.en.md">English</a></p>
+<p align="center">A hidden-role word game for friends: one phone, passed around the table, playable offline.</p>
+<p align="center"><a href="https://locnguyenphu107.github.io/undercover-game/"><b>Play now</b></a> · <a href="https://locnguyenphu107.github.io/undercover-game/#rules">Rules</a></p>
 
 <p align="center">
   <img src="docs/1-setup.png" width="19%" alt="Setup">
@@ -11,57 +11,59 @@
   <img src="docs/5-result.png" width="19%" alt="Result">
 </p>
 
-## Trò chơi
+## The game
 
-Mỗi người nhận một từ bí mật. **Dân** có chung một từ, **Imposter** có từ gần giống, **Mũ trắng** không có từ nào. Lần lượt tả từ của mình, rồi cả bàn vote loại người đáng nghi.
+Everyone gets a secret word. **Civilians** share one word, **Impostors** have a similar one, and **Mr. White** has none. Take turns describing your word, then vote out whoever sounds suspicious.
 
-| Phe | Thắng khi |
+| Side | Wins when |
 |---|---|
-| Dân | Loại hết Imposter |
-| Imposter | Số Imposter còn lại bằng số Dân còn lại |
-| Mũ trắng | Bị loại nhưng đoán đúng từ của Dân |
+| Civilians | Every Impostor is out |
+| Impostors | Impostors left equal Civilians left |
+| Mr. White | Voted out, but guesses the Civilians' word |
 
-## Tính năng
+## Features
 
-- 3 đến 30 người, có sẵn số vai gợi ý cho từng cỡ nhóm.
-- 685 cặp từ trong 24 chủ đề, tiếng Việt và tiếng Anh. Chủ đề 18+ tắt sẵn, có hỏi xác nhận khi bật.
-- Chế độ giấu vai: Dân và Imposter không biết mình thuộc phe nào.
-- Tự thêm từ, hoặc copy câu lệnh để nhờ AI viết rồi dán vào.
-- Hoàn tác khi vote nhầm, tải lại trang vẫn còn ván đang chơi.
-- Không tài khoản, không quảng cáo, không theo dõi. Tên người chơi và từ tự thêm chỉ nằm trên máy bạn.
+- 3 to 30 players, with suggested roles for every group size.
+- 685 word pairs in 24 categories, in Vietnamese and English. 18+ categories are off by default and ask before turning on.
+- Hidden roles: Civilians and Impostors do not know which side they are on.
+- Add your own words, or copy a prompt, ask any AI and paste the answer.
+- Undo a wrong vote. Reloading the page keeps the current game.
+- No account, no ads, no tracking. Player names and your own words stay on your phone.
 
-## Cài lên điện thoại
+The app opens in Vietnamese. Tap **EN** at the top to switch the interface and the words.
 
-1. Mở [link game](https://locnguyenphu107.github.io/undercover-game/) khi có mạng.
-2. Chọn **Chia sẻ → Thêm vào MH chính** (iPhone) hoặc **Thêm vào màn hình chính** (Android).
-3. Mở từ icon một lần khi còn mạng. Sau đó chơi được offline.
+## Install on a phone
 
-Nếu icon thêm từ Chrome trên iPhone không mở được khi mất mạng, hãy thêm lại bằng Safari.
+1. Open the [game](https://locnguyenphu107.github.io/undercover-game/) while online.
+2. Choose **Share → Add to Home Screen** (iPhone) or **Add to Home screen** (Android).
+3. Open it from the icon once while still online. After that it works offline.
 
-## Kỹ thuật
+If an icon added from Chrome on iPhone does not open offline, add it again from Safari.
 
-HTML, CSS và JavaScript thuần, không framework, không thư viện ngoài, không máy chủ.
+## How it is built
 
-| File | Vai trò |
+Plain HTML, CSS and JavaScript. No framework, no external libraries, no server.
+
+| File | Purpose |
 |---|---|
-| `index.html` | Toàn bộ game: giao diện, luật, từ và hình vẽ SVG |
-| `sw.js` | Lưu game vào máy để chạy offline |
-| `manifest.webmanifest`, `icon-*.png` | Thông tin và icon khi cài lên màn hình chính |
+| `index.html` | The whole game: interface, rules, words and SVG art |
+| `sw.js` | Keeps a copy on the device for offline play |
+| `manifest.webmanifest`, `icon-*.png` | App details and icons for the home screen |
 
-Repo này chứa bản đã dựng. Chạy thử trên máy:
+This repo holds the built version. To run it locally:
 
 ```bash
 git clone https://github.com/locnguyenphu107/undercover-game.git
 cd undercover-game
-python3 -m http.server 8000   # mở http://localhost:8000
+python3 -m http.server 8000   # open http://localhost:8000
 ```
 
-## Dự án vibe code
+## A vibe-coded project
 
-Game được làm bằng cách trò chuyện với [Claude Code](https://claude.com/claude-code). Người đưa ý tưởng, chọn luật, duyệt hình và danh sách từ; AI viết code, vẽ hình và chạy test.
+This game was made in conversation with [Claude Code](https://claude.com/claude-code). A person brought the idea, chose the rules and reviewed the art and word lists; the AI wrote the code, drew the art and ran the tests.
 
-- Số vai gợi ý lấy từ mô phỏng, với giả định về cách mọi người vote.
-- Luật có 92 test tự động. Hơn 300 ván ngẫu nhiên đã được máy chơi qua giao diện thật để dò lỗi thắng thua và lộ từ.
-- Đã test trên Chrome máy tính với kích thước điện thoại. Nếu gặp lỗi trên máy thật, hãy mở [issue](https://github.com/locnguyenphu107/undercover-game/issues).
+- Suggested roles come from a simulation, with assumptions about how people vote.
+- The rules have 92 automated tests. Over 300 random games were played by script through the real interface, looking for wrong winners and leaked words.
+- Tested in desktop Chrome at phone sizes. If something breaks on a real phone, please open an [issue](https://github.com/locnguyenphu107/undercover-game/issues).
 
-Luật dựa trên trò chơi Undercover (còn gọi là Mr. White). Đây là dự án cá nhân, không liên quan tới các ứng dụng cùng tên.
+The rules are based on the party game Undercover (also known as Mr. White). This is a personal project and is not affiliated with any app of the same name.
