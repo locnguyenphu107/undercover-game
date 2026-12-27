@@ -317,6 +317,7 @@ textarea.field { display: block; resize: vertical; font-size: 16px; }
   .banner h1 { flex: 0 1 auto; }
   [data-screen="result"] .roster { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
   [data-screen="result"] .bar { flex-direction: row; }
+  [data-screen="result"] .bar .btn { flex: 1; width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -349,6 +350,30 @@ textarea.field { display: block; resize: vertical; font-size: 16px; }
 .scores em { font-style: normal; font-weight: 800; color: var(--accent-text); }
 .scores b { min-width: 36px; text-align: right; font: 800 24px/1 var(--display); font-stretch: condensed; }
 .scorenote { margin: 8px 0 16px; }
+
+/* ---------- folded sections, challenge card, pair rating ---------- */
+.foldhead { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.foldvalue { flex: 1; min-width: 0; text-align: right; font: 400 16px/1.3 system-ui, -apple-system, sans-serif; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foldhead .icon { flex: none; transition: transform .15s; }
+.foldhead[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.foldbody { padding-bottom: 4px; }
+.foldbody[hidden] { display: none; }
+.foldbody .mine, .foldbody .resetscores { margin-top: 10px; }
+.dare { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 72px; margin: 10px 0; padding: 8px 10px; color: #17151c; text-align: left; }
+.dare b { font: 800 20px/1.2 var(--display); font-stretch: condensed; }
+button.dare { justify-content: center; border: 2px solid var(--shadow); border-radius: 10px; font: inherit; cursor: pointer; }
+.dare .plate { display: flex; flex-direction: column; align-items: center; width: auto; padding: 6px 20px; }
+.dare .plate small { color: #a5241e; font-weight: 700; }
+.dare.open { border: 2px solid var(--shadow); border-radius: 10px; background: var(--straw); }
+.dare.open > div { flex: 1; min-width: 0; padding-left: 4px; }
+.dare .iconbtn { flex: none; color: inherit; }
+.rate { margin-top: 10px; padding-bottom: 4px; }
+.raterow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.raterow b { flex: 1 1 130px; }
+.raterow .btn { display: inline-flex; align-items: center; gap: 6px; }
+.raterow .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.rate .hint { margin: 6px 0; }
+@media (prefers-reduced-motion: reduce) { .foldhead .icon { transition: none; } }
 
 </style>
 <script>try{var s=JSON.parse(localStorage.getItem('undercover.v1'));if(s&&s.theme==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
@@ -772,6 +797,10 @@ globalThis.GUIDE = {
       { art: 'white', text: 'Thắng khi bị loại mà đoán đúng từ của Dân.' },
       'Nếu bật Diệt sạch mũ trắng: Dân phải loại cả Imposter lẫn Mũ trắng mới thắng. Hết Imposter mà Mũ trắng sống tới lúc chỉ còn 1 Dân thì Mũ trắng thắng. Nếu có nhiều Mũ trắng thì tính khi số Mũ trắng bằng số Dân.'
     ] },
+    { h: 'Thẻ thử thách', body: [
+      'Khi bật, khoảng một nửa số ván sẽ có một lá bài úp dưới tên người mở đầu. Chạm để lật: đó là luật phụ cho cả ván, ví dụ chỉ được tả bằng một từ.',
+      'Thẻ chỉ đổi cách tả, không đổi cách thắng. Không hợp thì đổi thẻ khác hoặc bỏ.'
+    ] },
     { h: 'Tính điểm', body: [
       'Cuối ván, app tự cộng điểm cho mỗi người bên thắng, kể cả người đã bị loại. Bên thua không bị trừ.',
       [
@@ -779,7 +808,7 @@ globalThis.GUIDE = {
         'Imposter thắng: mỗi Imposter +3.',
         'Mũ trắng thắng: +4, hoặc +3 khi bật Diệt sạch mũ trắng. Thắng nhờ đoán từ thì chỉ người đoán được điểm.'
       ],
-      'Phe khó thắng hơn thì được nhiều điểm hơn, nên chơi lâu thì các vai có cơ hội gần như nhau. Điểm lưu theo tên trên máy này. Muốn chơi giải mới thì bấm Xoá điểm ở màn hình cài đặt.'
+      'Phe khó thắng hơn thì được nhiều điểm hơn, nên chơi lâu thì các vai có cơ hội gần như nhau. Điểm lưu theo tên trên máy này. Muốn chơi giải mới thì mở Bảng điểm ở màn hình cài đặt và bấm Xoá điểm.'
     ] },
     { h: 'Xem lại thẻ', body: [[
       'Quên từ: chỉ hiện từ, không lộ vai.',
@@ -799,7 +828,8 @@ globalThis.GUIDE = {
       'Mũ trắng nên mượn ý của người nói trước và để ý những chi tiết được nhắc lại nhiều lần.'
     ]] },
     { h: 'Thêm từ của bạn', body: [
-      'Ở màn hình cài đặt, bấm Từ của bạn để tự gõ, dán từ, hoặc copy câu lệnh nhờ AI viết. Từ thêm vào chỉ nằm trên máy này.',
+      'Ở màn hình cài đặt, mở Chủ đề rồi bấm Từ của bạn để tự gõ, dán từ, hoặc copy câu lệnh nhờ AI viết. Từ thêm vào chỉ nằm trên máy này.',
+      'Sau mỗi ván, chấm cặp từ Hay hoặc Dở. Cặp dở sẽ không được bốc lại trên máy này. Muốn góp ý thì vào Từ của bạn, bấm Copy đánh giá rồi gửi cho người làm game.',
       { adult: true, text: 'Chủ đề 18+ luôn tắt sẵn. Chỉ bật khi cả bàn đều đủ 18 tuổi và thấy thoải mái.' }
     ] }
   ],
@@ -848,6 +878,10 @@ globalThis.GUIDE = {
       { art: 'white', text: 'Wins by guessing the Civilians\' word after being voted out.' },
       'With Eliminate Mr. White too on: Civilians must vote out the Impostors and Mr. White. If the Impostors are gone and Mr. White survives until only 1 Civilian is left, Mr. White wins. With several Mr. Whites, they win when they equal the Civilians.'
     ] },
+    { h: 'Challenge cards', body: [
+      'When this is on, about half of the games have a face-down card under the starting player. Tap to flip it: it is one extra rule for the whole game, such as describing with a single word.',
+      'A card changes how you describe, never how you win. If it does not suit the table, swap it or skip it.'
+    ] },
     { h: 'Scoring', body: [
       'After each game the app adds points for everyone on the winning side, even those voted out. Nobody loses points.',
       [
@@ -855,7 +889,7 @@ globalThis.GUIDE = {
         'Impostors win: +3 for each Impostor.',
         'Mr. White wins: +4, or +3 with Eliminate Mr. White too on. After a correct guess, only the guesser scores.'
       ],
-      'Harder wins pay more, so over many games the roles come out about even. Scores are kept by name on this phone. To start a new contest, tap Reset on the setup screen.'
+      'Harder wins pay more, so over many games the roles come out about even. Scores are kept by name on this phone. To start a new contest, open Scoreboard on the setup screen and tap Reset.'
     ] },
     { h: 'Checking a card', body: [[
       'Forgot my word: shows the word only, never the role.',
@@ -875,11 +909,37 @@ globalThis.GUIDE = {
       'Mr. White should borrow ideas from earlier players and notice details that keep coming back.'
     ]] },
     { h: 'Your own words', body: [
-      'On the setup screen, tap Your words to type or paste pairs, or copy a prompt for an AI. They stay on this phone.',
+      'On the setup screen, open Categories and tap Your words to type or paste pairs, or copy a prompt for an AI. They stay on this phone.',
+      'After each game, rate the pair Good or Bad. Bad pairs are not picked again on this phone. To send feedback, open Your words, tap Copy ratings and send it to whoever makes the game.',
       { adult: true, text: '18+ categories are off by default. Turn them on only if everyone is 18 or older and fine with it.' }
     ] }
   ]
 };
+
+</script>
+<script>
+// One extra rule for a whole game. A card must be playable by someone with no word and must not favour a side.
+globalThis.CHALLENGES = [
+  { id: 'one-word', vi: ['Một từ', 'Mỗi lượt chỉ được nói đúng một từ.'], en: ['One word', 'Each turn is exactly one word.'] },
+  { id: 'mime', vi: ['Diễn câm', 'Không được nói. Tả bằng tay và nét mặt.'], en: ['Mime', 'No talking. Describe with hands and face only.'] },
+  { id: 'sales', vi: ['Chốt đơn', 'Tả như đang livestream bán hàng.'], en: ['Sales pitch', 'Describe it as if you are selling it live.'] },
+  { id: 'no-looks', vi: ['Cấm màu, cấm hình', 'Không được nhắc tới màu sắc hay hình dạng.'], en: ['No looks', 'Do not mention colour or shape.'] },
+  { id: 'question', vi: ['Toàn câu hỏi', 'Câu tả nào cũng phải là câu hỏi.'], en: ['Questions only', 'Every description must be a question.'] },
+  { id: 'feeling', vi: ['Cảm xúc', 'Chỉ nói cảm giác của mình về nó, không tả nó.'], en: ['Feelings', 'Say only how it makes you feel, not what it is like.'] },
+  { id: 'three-seconds', vi: ['3 giây', 'Tới lượt là phải nói ngay. Cả bàn đếm 3, 2, 1.'], en: ['3 seconds', 'Speak at once on your turn. The table counts 3, 2, 1.'] },
+  { id: 'number', vi: ['Con số', 'Câu tả phải có một con số.'], en: ['Numbers', 'Every description must include a number.'] },
+  { id: 'chain', vi: ['Nối đuôi', 'Mở đầu bằng từ cuối cùng của người nói trước.'], en: ['Chain', 'Start with the last word the previous player said.'] },
+  { id: 'whisper', vi: ['Thì thầm', 'Cả ván chỉ được nói thì thầm.'], en: ['Whisper', 'The whole game is played in whispers.'] },
+  { id: 'trailer', vi: ['Trailer phim', 'Tả bằng giọng trailer phim bom tấn.'], en: ['Movie trailer', 'Describe it in a movie trailer voice.'] },
+  { id: 'kid', vi: ['Em bé 5 tuổi', 'Tả như đang giải thích cho em bé 5 tuổi.'], en: ['Five years old', 'Explain it as if to a five-year-old.'] },
+  { id: 'like', vi: ['Giống như', 'Câu tả nào cũng phải có chữ "giống như".'], en: ['It is like', 'Every description must include "like".'] },
+  { id: 'not', vi: ['Phủ định', 'Chỉ được nói nó KHÔNG phải là gì.'], en: ['Not that', 'Say only what it is NOT.'] },
+  { id: 'memory', vi: ['Kỷ niệm', 'Kể một kỷ niệm có nó, thật hay bịa đều được.'], en: ['Memory', 'Tell a short memory with it, true or made up.'] },
+  { id: 'straight-face', vi: ['Mặt lạnh', 'Ai cười trong lúc người khác tả thì phải tả thêm một câu.'], en: ['Straight face', 'Laugh while someone describes and you owe one more sentence.'] },
+  { id: 'flirt', adult: true, vi: ['Thả thính', 'Tả như đang thả thính người bên trái.'], en: ['Flirt', 'Describe it as if you are flirting with the player on your left.'] },
+  { id: 'drunk', adult: true, vi: ['Say xỉn', 'Tả bằng giọng người đang say.'], en: ['Drunk', 'Describe it in a drunk voice.'] },
+  { id: 'pillow-talk', adult: true, vi: ['Chuyện phòng the', 'Tả như đang kể chuyện giường chiếu.'], en: ['Pillow talk', 'Describe it as if it happened in bed.'] }
+];
 
 </script>
 <script>
@@ -941,6 +1001,13 @@ const T = {
     right: 'Đúng rồi!', wrong: 'Sai rồi!', rightNote: 'Mũ trắng thắng.', wrongNote: 'Từ vẫn được giữ kín.',
     win: { civ: 'Dân thắng', imp: 'Imposter thắng', white: 'Mũ trắng thắng' },
     civWord: 'Từ của Dân', impWord: 'Từ của Imposter', who: 'Ai là ai',
+    nCats: n => `${n} chủ đề`,
+    dare: 'Thẻ thử thách', dareNote: 'Thỉnh thoảng có một luật phụ cho cả ván.', dareFlip: 'Chạm để lật', dareSwap: 'Đổi thẻ khác', dareDrop: 'Bỏ thẻ này',
+    rateAsk: 'Cặp từ này chơi thế nào?', good: 'Hay', bad: 'Dở', rateGood: 'Đã ghi nhận.', rateBad: 'Máy này sẽ không bốc lại cặp này. Vì sao dở?',
+    whyBad: { close: 'Giống nhau quá', far: 'Khác nhau quá', odd: 'Từ lạ, khó tả' },
+    ratings: 'Đánh giá cặp từ', rateCount: (g, b) => `${g} hay, ${b} dở. Cặp dở không được bốc lại trên máy này.`, rateNone: 'Chấm Hay hoặc Dở ở màn hình kết quả sau mỗi ván.',
+    copyRates: 'Copy đánh giá', copiedRates: 'Đã copy. Gửi cho người làm game để cải thiện bộ từ.', clearRates: 'Xoá đánh giá',
+    clearRatesTitle: 'Xoá hết đánh giá?', clearRatesBody: 'Các cặp dở sẽ được bốc lại.',
     scores: 'Bảng điểm', resetScores: 'Xoá điểm', resetTitle: 'Xoá hết điểm?', resetBody: 'Điểm của mọi người về 0, không lấy lại được.',
     scoreNote: (c, i, w) => `Mỗi người phe thắng: Dân +${c}, Imposter +${i}, Mũ trắng +${w}.`, tally: (w, g) => `thắng ${w}/${g} ván`,
     again: 'Ván mới', toSetup: 'Về cài đặt',
@@ -1009,6 +1076,13 @@ const T = {
     right: 'Correct!', wrong: 'Wrong!', rightNote: 'Mr. White wins.', wrongNote: 'The word stays secret.',
     win: { civ: 'Civilians win', imp: 'Impostors win', white: 'Mr. White wins' },
     civWord: 'Civilian word', impWord: 'Impostor word', who: 'Who was who',
+    nCats: n => `${n} categories`,
+    dare: 'Challenge cards', dareNote: 'Now and then, one extra rule for the game.', dareFlip: 'Tap to flip', dareSwap: 'Another card', dareDrop: 'Skip this card',
+    rateAsk: 'How was this pair?', good: 'Good', bad: 'Bad', rateGood: 'Noted.', rateBad: 'This phone will not pick it again. What was wrong?',
+    whyBad: { close: 'Too similar', far: 'Too different', odd: 'Hard to describe' },
+    ratings: 'Pair ratings', rateCount: (g, b) => `${g} good, ${b} bad. Bad pairs are not picked again on this phone.`, rateNone: 'Rate a pair Good or Bad on the result screen after each game.',
+    copyRates: 'Copy ratings', copiedRates: 'Copied. Send it to whoever makes the game, to improve the words.', clearRates: 'Clear ratings',
+    clearRatesTitle: 'Clear all ratings?', clearRatesBody: 'Bad pairs can be picked again.',
     scores: 'Scoreboard', resetScores: 'Reset', resetTitle: 'Reset all scores?', resetBody: 'Everyone goes back to 0. This cannot be undone.',
     scoreNote: (c, i, w) => `Each winner gets: Civilian +${c}, Impostor +${i}, Mr. White +${w}.`, tally: (w, g) => `won ${w} of ${g}`,
     again: 'New game', toSetup: 'Back to setup',
@@ -1045,6 +1119,9 @@ const ICONS = {
   vote: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
   undo: '<path d="M9 5L4 10l5 5M4 10h10a5 5 0 010 10h-3"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 115 .9c-.4 1.300-2.500 1.600-2.500 3.300M12 16.800h.01"/>',
+  down: '<path d="M5 9l7 7 7-7"/>',
+  good: '<path d="M7 11v9H3v-9zM7 11l4-8c2 0 3 1.200 2.600 3L13 9h6c1.500 0 2.300 1.200 2 2.500l-1.500 6.500c-.3 1.200-1.200 2-2.500 2H7"/>',
+  bad: '<path d="M7 13V4H3v9zM7 13l4 8c2 0 3-1.200 2.600-3L13 15h6c1.500 0 2.300-1.200 2-2.500L19.500 6c-.3-1.200-1.200-2-2.500-2H7"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>',
@@ -1056,7 +1133,8 @@ const ICONS = {
 const DEFAULTS = () => ({
   lang: 'vi', theme: 'light', names: [], roles: null, cats: [], adult: false,
   hideRoles: true, mustKillWhite: false, usedKeys: [], custom: [],
-  game: null, dealIndex: 0, revealId: null, guessResult: null, hideCategory: false, catName: '', scores: {}
+  game: null, dealIndex: 0, revealId: null, guessResult: null, hideCategory: false, catName: '', scores: {},
+  challenge: true, usedCards: [], ratings: {}
 });
 
 const app = document.getElementById('app');
@@ -1071,11 +1149,13 @@ function load() {
   const d = DEFAULTS();
   try {
     const s = { ...d, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-    for (const k of ['names', 'cats', 'usedKeys', 'custom']) if (!Array.isArray(s[k])) s[k] = [];
+    for (const k of ['names', 'cats', 'usedKeys', 'custom', 'usedCards']) if (!Array.isArray(s[k])) s[k] = [];
     for (const k of ['names', 'cats', 'usedKeys']) s[k] = s[k].filter(x => typeof x === 'string');
     s.custom = s.custom.filter(c => c && typeof c.id === 'string' && c.name && Array.isArray(c.pairs));
     s.scores = Object.fromEntries(Object.entries(s.scores && typeof s.scores === 'object' ? s.scores : {})
       .filter(([k, v]) => k[0] === '#' && v && [v.p, v.w, v.g].every(Number.isFinite)));
+    s.ratings = Object.fromEntries(Object.entries(s.ratings && typeof s.ratings === 'object' ? s.ratings : {})
+      .filter(([k, r]) => k.split('|').length === 3 && r && (r.v === 1 || r.v === -1)));
     if (!T[s.lang]) s.lang = 'vi';
     if (s.game && !(Array.isArray(s.game.players) && Array.isArray(s.game.history) && s.game.players[s.dealIndex])) s.game = null;
     return s;
@@ -1232,7 +1312,10 @@ function dealGame() {
   if (rolesError()) return false;
   const visible = visibleCats().map(c => c.id);
   const selectedIds = S.cats.filter(id => visible.includes(id));
-  const pick = R.pickPair({ categories: allCats(), selectedIds, lang: S.lang, adult: S.adult, usedKeys: S.usedKeys }, Math.random);
+  const draw = categories => R.pickPair({ categories, selectedIds, lang: S.lang, adult: S.adult, usedKeys: S.usedKeys }, Math.random);
+  /* Pairs rated bad stay out, unless nothing else is left to play. */
+  const liked = allCats().map(c => ({ ...c, pairs: c.pairs.filter(([a, b]) => (S.ratings[`${c.id}|${a}|${b}`] || {}).v !== -1) }));
+  const pick = draw(liked) || draw(allCats());
   if (!pick) return false;
   if (pick.reset) {
     const pool = selectedIds.length ? selectedIds : visible;
@@ -1245,6 +1328,8 @@ function dealGame() {
     names: [...S.names], roles: { ...effectiveRoles() }, pair: pick.pair, categoryId: pick.categoryId,
     lang: S.lang, options: { hideRoles: S.hideRoles, mustKillWhite: S.mustKillWhite }
   });
+  S.game.pairKey = pick.key;
+  if (S.challenge && Math.random() < 0.5) S.game.challenge = { id: drawCard(), open: false };
   S.dealIndex = 0;
   S.revealId = null;
   S.guessResult = null;
@@ -1266,6 +1351,54 @@ function undo() {
   S.guessResult = null;
   save();
   render();
+}
+
+/* ---------- challenge cards ---------- */
+
+const cards = () => globalThis.CHALLENGES.filter(c => !c.adult || (S.adult && !FAMILY));
+function drawCard(not) {
+  let pool = cards().filter(c => !S.usedCards.includes(c.id) && c.id !== not);
+  if (!pool.length) { S.usedCards = []; pool = cards().filter(c => c.id !== not); }
+  const id = pool[Math.floor(Math.random() * pool.length)].id;
+  S.usedCards.push(id);
+  return id;
+}
+function dareCard(g) {
+  const card = g.challenge && globalThis.CHALLENGES.find(c => c.id === g.challenge.id);
+  if (!card) return null;
+  const set = challenge => { S.game = { ...S.game, challenge }; save(); render(); };
+  if (!g.challenge.open) return h('button', { type: 'button', class: 'dare cardback noselect', onclick: () => set({ id: card.id, open: true }) },
+    h('span', { class: 'plate' }, h('b', null, L.dare), h('small', null, L.dareFlip)));
+  const [title, text] = card[S.lang];
+  return h('div', { class: 'dare open', role: 'status' },
+    h('div', null, h('b', null, title), h('p', null, text)),
+    iconBtn('swap', L.dareSwap, () => set({ id: drawCard(card.id), open: true })),
+    iconBtn('x', L.dareDrop, () => set(null)));
+}
+
+/* ---------- pair ratings ---------- */
+
+function rateBox(key) {
+  const box = h('section', { class: 'rate' });
+  const put = r => { if (r) S.ratings[key] = r; else delete S.ratings[key]; save(); drawRate(); };
+  function drawRate() {
+    const r = S.ratings[key];
+    const vote = (v, name) => h('button', { type: 'button', class: 'btn small', 'aria-pressed': String(!!r && r.v === v), onclick: () => put(r && r.v === v ? null : { v }) }, icon(name), L[name]);
+    box.replaceChildren(
+      h('div', { class: 'raterow' }, h('b', null, L.rateAsk), vote(1, 'good'), vote(-1, 'bad')),
+      ...(r ? [h('p', { class: 'hint', role: 'status' }, r.v === 1 ? L.rateGood : L.rateBad)] : []),
+      ...(r && r.v === -1 ? [h('div', { class: 'chips' }, Object.entries(L.whyBad).map(([why, label]) =>
+        h('button', { type: 'button', class: 'chip', 'aria-pressed': String(r.why === why), onclick: () => put(r.why === why ? { v: -1 } : { v: -1, why }) }, label)))] : []));
+  }
+  drawRate();
+  return box;
+}
+function ratingsText() {
+  const name = id => (allCats().find(c => c.id === id) || { name: id }).name;
+  return '# ' + L.ratings + '\n' + Object.entries(S.ratings).sort((a, b) => a[1].v - b[1].v).map(([k, r]) => {
+    const [id, a, b] = k.split('|');
+    return `${a} / ${b} | ${name(id)} | ${r.v === 1 ? L.good : L.bad}${r.why && L.whyBad[r.why] ? ': ' + L.whyBad[r.why] : ''}`;
+  }).join('\n');
 }
 
 /* ---------- scores ---------- */
@@ -1332,6 +1465,17 @@ function toggle(label, note, checked, onClick) {
   return el;
 }
 
+/* A section folded into one line with its current value, to keep the setup screen short. */
+const openFolds = new Set();
+function fold(id, title, value, kids) {
+  const body = h('div', { class: 'foldbody', id: 'fold-' + id }, kids);
+  const head = h('button', { type: 'button', class: 'foldhead', 'aria-controls': 'fold-' + id }, h('span', null, title), value, icon('down'));
+  const draw = () => { head.setAttribute('aria-expanded', String(openFolds.has(id))); body.hidden = !openFolds.has(id); };
+  head.addEventListener('click', () => { if (!openFolds.delete(id)) openFolds.add(id); draw(); });
+  draw();
+  return h('section', { class: 'fold' }, h('h2', null, head), body);
+}
+
 function setup() {
   let editing = null;
   const msg = h('p', { class: 'msg', role: 'alert' });
@@ -1345,6 +1489,7 @@ function setup() {
   const list = h('ul', { class: 'names' });
   const rolesBox = h('div');
   const catsBox = h('div');
+  const catsNow = h('span', { class: 'foldvalue' });
   const scoresBox = h('div');
   const startErr = h('p', { class: 'msg', role: 'status' });
   const startBtn = btn(L.deal, 'primary big', () => {
@@ -1419,6 +1564,7 @@ function setup() {
   function drawCats() {
     const cats = visibleCats();
     const chosen = S.cats.filter(id => cats.some(c => c.id === id));
+    catsNow.textContent = (!chosen.length ? L.random : chosen.length === 1 ? cats.find(c => c.id === chosen[0]).name : L.nCats(chosen.length)) + (S.adult && !FAMILY ? ' · 18+' : '');
     const chip = (label, on, onclick) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on), onclick }, label);
     const redraw = i => { save(); drawCats(); catsBox.querySelectorAll('.chip')[i].focus({ preventScroll: true }); };
     if (!cats.length) { catsBox.replaceChildren(h('p', { class: 'hint' }, L.noCats)); return; }
@@ -1434,10 +1580,11 @@ function setup() {
 
   function drawScores() {
     if (!S.names.some(n => S.scores[scoreKey(n)])) { scoresBox.replaceChildren(); return; }
-    scoresBox.replaceChildren(h('section', null,
-      h('h2', null, L.scores, btn(L.resetScores, 'small', () =>
-        confirmBox(L.resetTitle, L.resetBody, L.resetScores, L.cancel, () => { S.scores = {}; save(); drawScores(); }))),
-      scoreList(S.names)));
+    const [top] = S.names.map(name => [name, (S.scores[scoreKey(name)] || { p: -1 }).p]).sort((a, b) => b[1] - a[1]);
+    scoresBox.replaceChildren(fold('scores', L.scores, h('span', { class: 'foldvalue' }, `${top[0]} ${top[1]}`), [
+      scoreList(S.names),
+      btn(L.resetScores, 'wide resetscores', () =>
+        confirmBox(L.resetTitle, L.resetBody, L.resetScores, L.cancel, () => { S.scores = {}; save(); drawScores(); }))]));
   }
 
   function drawStart() {
@@ -1473,11 +1620,10 @@ function setup() {
         h('section', null,
           h('h2', null, L.roles, btn(L.suggest, 'small suggest', () => { S.roles = null; save(); drawRoles(); drawStart(); })),
           rolesBox),
-        h('section', null,
-          h('h2', null, L.cats, btn([icon('pencil'), L.mine], 'small mine', openWords)),
-          catsBox, adultSwitch),
+        fold('cats', L.cats, catsNow, [catsBox, adultSwitch, btn([icon('pencil'), L.mine], 'wide mine', openWords)]),
         h('section', null, h('h2', null, L.options),
-          option(L.hide, L.hideNote, 'hideRoles'), option(L.kill, L.killNote, 'mustKillWhite')),
+          option(L.hide, L.hideNote, 'hideRoles'), option(L.kill, L.killNote, 'mustKillWhite'),
+          option(L.dare, L.dareNote, 'challenge')),
         scoresBox)),
     h('footer', { class: 'bar' }, startErr, startBtn)
   ];
@@ -1591,6 +1737,8 @@ function words() {
             S.custom = S.custom.filter(x => x.id !== c.id);
             S.cats = S.cats.filter(id => id !== c.id);
             S.usedKeys = S.usedKeys.filter(k => k.split('|')[0] !== c.id);
+            for (const k of Object.keys(S.ratings)) if (k.split('|')[0] === c.id) delete S.ratings[k];
+            drawRatings();
             save();
             drawList();
           }))),
@@ -1600,7 +1748,19 @@ function words() {
     const fallback = h('div');
     tools.append(btn(L.copyAll, 'wide', () => copyText(P.format(S.custom), note, fallback, L.copiedAll)), note, fallback);
   }
+  const ratingBox = h('div');
+  function drawRatings() {
+    const all = Object.values(S.ratings);
+    if (!all.length) { ratingBox.replaceChildren(h('p', { class: 'hint' }, L.rateNone)); return; }
+    const good = all.filter(r => r.v === 1).length;
+    const note = h('p', { class: 'note', role: 'status' });
+    const fallback = h('div');
+    ratingBox.replaceChildren(h('p', { class: 'hint' }, L.rateCount(good, all.length - good)),
+      h('div', { class: 'stack' }, btn(L.copyRates, 'wide', () => copyText(ratingsText(), note, fallback, L.copiedRates)), note, fallback,
+        btn(L.clearRates, 'quiet', () => confirmBox(L.clearRatesTitle, L.clearRatesBody, L.clearRates, L.cancel, () => { S.ratings = {}; save(); drawRatings(); }))));
+  }
   drawList();
+  drawRatings();
 
   return [
     h('header', { class: 'top' }, iconBtn('back', L.back, closeWords), h('h1', null, L.mine)),
@@ -1622,7 +1782,8 @@ function words() {
       area,
       h('div', { class: 'stack addrow' }, btn(L.addPairs, 'primary big', add)),
       report),
-    h('section', null, h('h2', null, L.loaded), list, tools)
+    h('section', null, h('h2', null, L.loaded), list, tools),
+    h('section', null, h('h2', null, L.ratings), ratingBox)
   ];
 }
 
@@ -1711,6 +1872,7 @@ function play() {
     h('div', { class: 'starter' },
       h('p', null, h('strong', { class: 'display' }, starter.name), ' ', h('span', null, L.starter)),
       h('small', null, L.clockwise)),
+    ...[dareCard(g)].filter(Boolean),
     h('p', { class: 'counts' }, h('span', null, L.alive),
       counts(g).map(([r, n]) => h('b', { class: `role-${r}` }, icon(r), `${n} ${(n === 1 ? L : L.plural)[r]}`))),
     h('ul', { class: 'grid' }, g.players.map(p =>
@@ -1831,6 +1993,7 @@ function result() {
     h('div', { class: `banner win-${g.winner}` }, art(g.winner), h('h1', { class: 'display', 'data-fit': '' }, L.win[g.winner])),
     h('div', { class: 'words' }, wordBox(L.civWord, g.civWord, 'civ'), wordBox(L.impWord, g.impWord, 'imp')),
     h('p', { class: 'center muted' }, `${L.category}: ${catName()}`),
+    ...(g.pairKey ? [rateBox(g.pairKey)] : []),
     h('h2', null, L.who),
     h('ul', { class: 'roster' }, g.players.map(p =>
       h('li', { class: p.alive ? '' : 'out' }, art(p.role), h('span', { class: 'pname' }, p.name), !p.alive && h('small', null, L.dead), roleTag(p.role)))),

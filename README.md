@@ -29,6 +29,8 @@ Everyone gets a secret word. **Civilians** share one word, **Impostors** have a 
 - Add your own words, or copy a prompt, ask any AI and paste the answer.
 - A scoreboard that adds itself up: Civilians +2, Impostors +3, Mr. White +4.
 - "Odd twins" pairs for a change of pace: unrelated things that share a few traits (Jellyfish / Plastic bag).
+- Challenge cards: some games come with a face-down card that adds one extra rule, such as describing with a single word.
+- Rate each pair Good or Bad after the game. Bad pairs are not dealt again on that phone, and the ratings can be copied to send as feedback.
 - Undo a wrong vote. Reloading the page keeps the current game.
 - No account, no ads, no tracking. Player names and your own words stay on your phone.
 
