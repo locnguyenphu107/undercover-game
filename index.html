@@ -135,7 +135,7 @@ h2 { font-size: 22px; display: flex; align-items: center; justify-content: space
 [data-screen="setup"] .bar { border-top: 3px solid var(--line); margin-top: 16px; }
 
 /* custom words */
-[data-screen="words"] .top h1 { font-size: 26px; }
+[data-screen="words"] .top h1, [data-screen="cards"] .top h1 { font-size: 26px; }
 textarea.field { display: block; resize: vertical; font-size: 16px; }
 .formrow { display: flex; gap: 8px; align-items: flex-end; }
 .formrow label { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; }
@@ -374,6 +374,21 @@ button.dare { justify-content: center; border: 2px solid var(--shadow); border-r
 .raterow .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .rate .hint { margin: 6px 0; }
 @media (prefers-reduced-motion: reduce) { .foldhead .icon { transition: none; } }
+
+/* ---------- choosing challenge cards ---------- */
+.tick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; text-align: left; }
+.tick > span:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.tick small { color: var(--muted); font-size: 14px; }
+.tick b i { margin-left: 6px; padding: 0 3px; border: 1.5px solid currentColor; border-radius: 4px; font-style: normal; font-size: 11px; }
+.tick .box { flex: none; width: 24px; height: 24px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); }
+.tick.radio .box { border-radius: 50%; }
+.tick[aria-checked="true"] .box { background: var(--accent); box-shadow: inset 0 0 0 4px var(--surface); }
+.pickcards { margin-top: 8px; }
+.cardlist { list-style: none; padding: 0; margin: 0; }
+.cardlist li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--soft); }
+.cardlist .tick { flex: 1; min-width: 0; }
+.cardtools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.dare.open > div { overflow-wrap: anywhere; }
 
 </style>
 <script>try{var s=JSON.parse(localStorage.getItem('undercover.v1'));if(s&&s.theme==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
@@ -677,7 +692,46 @@ CHỈ trả lời theo đúng mẫu này, không đánh số, không giải thí
 Phở / Bún bò`;
   }
 
-  return { parse, merge, format, prompt };
+  /* Own challenge cards, one per line: "Name: rule". Bullets and numbering from a chat answer are dropped. */
+  function parseCards(text) {
+    const cards = [], errors = [];
+    text.split(/\r?\n/).forEach((raw, i) => {
+      const line = tidy(raw).replace(/^(?:[-*•–]|\d+[.)])\s+/, '');
+      if (!line) return;
+      const m = line.match(/^([^:：]+)[:：]\s*(.+)$/);
+      const code = !m ? 'card' : m[1].trim().length > 40 || m[2].length > 160 ? 'long' : null;
+      if (code) errors.push({ line: i + 1, code, text: line.slice(0, 80) });
+      else cards.push({ title: m[1].trim(), text: m[2] });
+    });
+    return { cards, errors };
+  }
+
+  function cardPrompt({ lang = 'vi', adult = false } = {}) {
+    if (lang === 'en') {
+      return `Write 10 challenge cards for the party game Undercover. Players take turns describing a secret word without saying it. One of them has no word and is bluffing.
+Each card is one extra rule about HOW to describe, such as "One word: Each turn is exactly one word."
+
+Rules:
+- A player with no word must be able to follow it. It must not reveal anyone's word or role, and must not change who wins.
+- No props, no phones, playable at a table. Name at most 4 words, rule at most 15 words.
+- ${adult ? 'For adults: flirting, drinking and party-game sex jokes are fine. Nothing about minors, nothing non-consensual, no mocking of groups of people.' : 'Suitable for all ages.'}
+
+Answer ONLY in this format, one card per line, no numbering:
+Name: rule`;
+    }
+    return `Viết 10 thẻ thử thách tiếng Việt cho game Undercover. Người chơi lần lượt tả một từ bí mật mà không nói ra từ đó. Có một người không có từ và phải nói bừa.
+Mỗi thẻ là một luật phụ về CÁCH tả, ví dụ "Một từ: Mỗi lượt chỉ được nói đúng một từ."
+
+Quy tắc:
+- Người không có từ cũng phải làm theo được. Không làm lộ từ hay vai của ai, không đổi cách thắng thua.
+- Không cần đạo cụ hay điện thoại, ngồi tại bàn chơi được. Tên tối đa 4 chữ, luật tối đa 20 chữ.
+- ${adult ? 'Cho người lớn: thả thính, nhậu, joke tình dục kiểu party game đều được. Không dính tới trẻ em, không có yếu tố ép buộc, không chế giễu nhóm người nào.' : 'Phù hợp mọi lứa tuổi.'}
+
+CHỈ trả lời đúng định dạng này, mỗi dòng một thẻ, không đánh số:
+Tên: luật`;
+  }
+
+  return { parse, merge, format, prompt, parseCards, cardPrompt };
 })();
 
 </script>
@@ -798,7 +852,12 @@ globalThis.GUIDE = {
       'Nếu bật Diệt sạch mũ trắng: Dân phải loại cả Imposter lẫn Mũ trắng mới thắng. Hết Imposter mà Mũ trắng sống tới lúc chỉ còn 1 Dân thì Mũ trắng thắng. Nếu có nhiều Mũ trắng thì tính khi số Mũ trắng bằng số Dân.'
     ] },
     { h: 'Thẻ thử thách', body: [
-      'Khi bật, khoảng một nửa số ván sẽ có một lá bài úp dưới tên người mở đầu. Chạm để lật: đó là luật phụ cho cả ván, ví dụ chỉ được tả bằng một từ.',
+      'Mỗi thẻ là một luật phụ về cách tả, ví dụ chỉ được tả bằng một từ. Lá bài úp nằm dưới tên người mở đầu, chạm để lật. Bật ở mục Thẻ thử thách trong màn hình cài đặt:',
+      [
+        'Một thẻ cả ván: bốc ngẫu nhiên đầu ván, dùng tới hết ván.',
+        'Đổi sau mỗi vote: vote xong là có thẻ mới, tới hết ván.',
+        'Tự chọn thẻ: chỉ dùng những thẻ nhóm bạn chọn. Ở đây cũng thêm được thẻ của riêng bạn.'
+      ],
       'Thẻ chỉ đổi cách tả, không đổi cách thắng. Không hợp thì đổi thẻ khác hoặc bỏ.'
     ] },
     { h: 'Tính điểm', body: [
@@ -879,7 +938,12 @@ globalThis.GUIDE = {
       'With Eliminate Mr. White too on: Civilians must vote out the Impostors and Mr. White. If the Impostors are gone and Mr. White survives until only 1 Civilian is left, Mr. White wins. With several Mr. Whites, they win when they equal the Civilians.'
     ] },
     { h: 'Challenge cards', body: [
-      'When this is on, about half of the games have a face-down card under the starting player. Tap to flip it: it is one extra rule for the whole game, such as describing with a single word.',
+      'Each card is one extra rule for describing, such as using a single word. It lies face down under the starting player. Tap to flip it. Turn cards on under Challenge cards on the setup screen:',
+      [
+        'One card per game: a random card at the start, kept to the end.',
+        'New card each vote: a new random card after every vote, until the game ends.',
+        'Choose cards: only the cards your group picks. You can also add your own there.'
+      ],
       'A card changes how you describe, never how you win. If it does not suit the table, swap it or skip it.'
     ] },
     { h: 'Scoring', body: [
@@ -918,7 +982,7 @@ globalThis.GUIDE = {
 
 </script>
 <script>
-// One extra rule for a whole game. A card must be playable by someone with no word and must not favour a side.
+// One extra rule, for a whole game or until the next vote. A card must be playable by someone with no word and must not favour a side.
 globalThis.CHALLENGES = [
   { id: 'one-word', vi: ['Một từ', 'Mỗi lượt chỉ được nói đúng một từ.'], en: ['One word', 'Each turn is exactly one word.'] },
   { id: 'mime', vi: ['Diễn câm', 'Không được nói. Tả bằng tay và nét mặt.'], en: ['Mime', 'No talking. Describe with hands and face only.'] },
@@ -929,7 +993,7 @@ globalThis.CHALLENGES = [
   { id: 'three-seconds', vi: ['3 giây', 'Tới lượt là phải nói ngay. Cả bàn đếm 3, 2, 1.'], en: ['3 seconds', 'Speak at once on your turn. The table counts 3, 2, 1.'] },
   { id: 'number', vi: ['Con số', 'Câu tả phải có một con số.'], en: ['Numbers', 'Every description must include a number.'] },
   { id: 'chain', vi: ['Nối đuôi', 'Mở đầu bằng từ cuối cùng của người nói trước.'], en: ['Chain', 'Start with the last word the previous player said.'] },
-  { id: 'whisper', vi: ['Thì thầm', 'Cả ván chỉ được nói thì thầm.'], en: ['Whisper', 'The whole game is played in whispers.'] },
+  { id: 'whisper', vi: ['Thì thầm', 'Chỉ được nói thì thầm.'], en: ['Whisper', 'Speak only in whispers.'] },
   { id: 'trailer', vi: ['Trailer phim', 'Tả bằng giọng trailer phim bom tấn.'], en: ['Movie trailer', 'Describe it in a movie trailer voice.'] },
   { id: 'kid', vi: ['Em bé 5 tuổi', 'Tả như đang giải thích cho em bé 5 tuổi.'], en: ['Five years old', 'Explain it as if to a five-year-old.'] },
   { id: 'like', vi: ['Giống như', 'Câu tả nào cũng phải có chữ "giống như".'], en: ['It is like', 'Every description must include "like".'] },
@@ -1002,7 +1066,20 @@ const T = {
     win: { civ: 'Dân thắng', imp: 'Imposter thắng', white: 'Mũ trắng thắng' },
     civWord: 'Từ của Dân', impWord: 'Từ của Imposter', who: 'Ai là ai',
     nCats: n => `${n} chủ đề`,
-    dare: 'Thẻ thử thách', dareNote: 'Thỉnh thoảng có một luật phụ cho cả ván.', dareFlip: 'Chạm để lật', dareSwap: 'Đổi thẻ khác', dareDrop: 'Bỏ thẻ này',
+    dare: 'Thẻ thử thách', dareNew: 'Thẻ mới sau vote',
+    dareModes: {
+      off: ['Tắt', 'Chơi luật thường.'],
+      start: ['Một thẻ cả ván', 'Bốc ngẫu nhiên đầu ván, dùng tới hết ván.'],
+      round: ['Đổi sau mỗi vote', 'Vote xong là bốc thẻ mới, tới hết ván.'],
+      pick: ['Tự chọn thẻ', 'Chỉ dùng những thẻ nhóm bạn chọn hoặc tự thêm.']
+    },
+    pickTitle: 'Chọn thẻ', pickBtn: n => n ? `Chọn thẻ (đang có ${n})` : 'Chọn thẻ', pickValue: n => n ? `Tự chọn · ${n} thẻ` : 'Chưa chọn thẻ',
+    pickHint: n => !n ? 'Chưa chọn thẻ nào, ván sẽ không có thử thách.' : n === 1 ? 'Ván nào cũng dùng thẻ này.' : `Mỗi ván bốc một trong ${n} thẻ này.`,
+    all: 'Chọn hết', noneBtn: 'Bỏ hết', addCard: 'Thêm thẻ', done: 'Xong',
+    ownCards: 'Thêm thẻ của bạn', cardFormat: 'Mỗi dòng một thẻ, tên và luật cách nhau bằng dấu hai chấm:', cardExample: 'Hát đi: Tả bằng cách hát một câu.\nĐứng dậy: Phải đứng lên khi tả.',
+    cardArea: 'Thẻ của bạn', cardsAdded: (n, d) => `Đã thêm ${n} thẻ${d ? `, bỏ qua ${d} thẻ trùng tên` : ''}.`,
+    cardWhy: { card: 'thiếu dấu hai chấm hoặc thiếu luật', long: 'dài quá' }, cardAI: 'Copy câu lệnh cho AI viết thẻ',
+    delCard: t => `Xoá thẻ ${t}`, delCardTitle: t => `Xoá thẻ "${t}"?`, delCardBody: 'Không lấy lại được.', dareFlip: 'Chạm để lật', dareSwap: 'Đổi thẻ khác', dareDrop: 'Bỏ thẻ này',
     rateAsk: 'Cặp từ này chơi thế nào?', good: 'Hay', bad: 'Dở', rateGood: 'Đã ghi nhận.', rateBad: 'Máy này sẽ không bốc lại cặp này. Vì sao dở?',
     whyBad: { close: 'Giống nhau quá', far: 'Khác nhau quá', odd: 'Từ lạ, khó tả' },
     ratings: 'Đánh giá cặp từ', rateCount: (g, b) => `${g} hay, ${b} dở. Cặp dở không được bốc lại trên máy này.`, rateNone: 'Chấm Hay hoặc Dở ở màn hình kết quả sau mỗi ván.',
@@ -1077,7 +1154,20 @@ const T = {
     win: { civ: 'Civilians win', imp: 'Impostors win', white: 'Mr. White wins' },
     civWord: 'Civilian word', impWord: 'Impostor word', who: 'Who was who',
     nCats: n => `${n} categories`,
-    dare: 'Challenge cards', dareNote: 'Now and then, one extra rule for the game.', dareFlip: 'Tap to flip', dareSwap: 'Another card', dareDrop: 'Skip this card',
+    dare: 'Challenge cards', dareNew: 'New card after the vote',
+    dareModes: {
+      off: ['Off', 'Play the normal rules.'],
+      start: ['One card per game', 'A random card at the start, kept to the end.'],
+      round: ['New card each vote', 'A new random card after every vote.'],
+      pick: ['Choose cards', 'Use only cards your group picks or writes.']
+    },
+    pickTitle: 'Choose cards', pickBtn: n => n ? `Choose cards (${n} on)` : 'Choose cards', pickValue: n => n ? `Chosen · ${n}` : 'None chosen',
+    pickHint: n => !n ? 'No card chosen, so games have no challenge.' : n === 1 ? 'Every game uses this card.' : `Each game draws one of these ${n} cards.`,
+    all: 'Select all', noneBtn: 'Clear', addCard: 'Add a card', done: 'Done',
+    ownCards: 'Add your own cards', cardFormat: 'One card per line, name and rule separated by a colon:', cardExample: 'Sing it: Sing your description.\nStand up: Stand while you describe.',
+    cardArea: 'Your cards', cardsAdded: (n, d) => `Added ${n} ${n === 1 ? 'card' : 'cards'}${d ? `, skipped ${d} with a name you already have` : ''}.`,
+    cardWhy: { card: 'no colon or no rule', long: 'too long' }, cardAI: 'Copy a prompt for AI to write cards',
+    delCard: t => `Delete card ${t}`, delCardTitle: t => `Delete "${t}"?`, delCardBody: 'This cannot be undone.', dareFlip: 'Tap to flip', dareSwap: 'Another card', dareDrop: 'Skip this card',
     rateAsk: 'How was this pair?', good: 'Good', bad: 'Bad', rateGood: 'Noted.', rateBad: 'This phone will not pick it again. What was wrong?',
     whyBad: { close: 'Too similar', far: 'Too different', odd: 'Hard to describe' },
     ratings: 'Pair ratings', rateCount: (g, b) => `${g} good, ${b} bad. Bad pairs are not picked again on this phone.`, rateNone: 'Rate a pair Good or Bad on the result screen after each game.',
@@ -1134,7 +1224,7 @@ const DEFAULTS = () => ({
   lang: 'vi', theme: 'light', names: [], roles: null, cats: [], adult: false,
   hideRoles: true, mustKillWhite: false, usedKeys: [], custom: [],
   game: null, dealIndex: 0, revealId: null, guessResult: null, hideCategory: false, catName: '', scores: {},
-  challenge: true, usedCards: [], ratings: {}
+  dare: 'off', picked: [], myCards: [], usedCards: [], ratings: {}
 });
 
 const app = document.getElementById('app');
@@ -1143,17 +1233,20 @@ let storageOK = true;
 try { localStorage.setItem(KEY + '.probe', '1'); localStorage.removeItem(KEY + '.probe'); } catch (e) { storageOK = false; }
 let S = load();
 let L = T[S.lang];
-let view = null; // 'words' or 'rules' while that screen is open; never saved
+let view = null; // 'words', 'cards' or 'rules' while that screen is open; never saved
 
 function load() {
   const d = DEFAULTS();
   try {
     const s = { ...d, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-    for (const k of ['names', 'cats', 'usedKeys', 'custom', 'usedCards']) if (!Array.isArray(s[k])) s[k] = [];
+    for (const k of ['names', 'cats', 'usedKeys', 'custom', 'usedCards', 'picked', 'myCards']) if (!Array.isArray(s[k])) s[k] = [];
     for (const k of ['names', 'cats', 'usedKeys']) s[k] = s[k].filter(x => typeof x === 'string');
     s.custom = s.custom.filter(c => c && typeof c.id === 'string' && c.name && Array.isArray(c.pairs));
     s.scores = Object.fromEntries(Object.entries(s.scores && typeof s.scores === 'object' ? s.scores : {})
       .filter(([k, v]) => k[0] === '#' && v && [v.p, v.w, v.g].every(Number.isFinite)));
+    if (!T.vi.dareModes[s.dare]) s.dare = 'off';
+    s.myCards = s.myCards.filter(c => c && [c.id, c.lang, c.title, c.text].every(x => typeof x === 'string'));
+    if (s.game && s.game.challenge) s.game = { ...s.game, dare: 'start', cards: { 0: s.game.challenge }, challenge: null }; // saved before cards could change each vote
     s.ratings = Object.fromEntries(Object.entries(s.ratings && typeof s.ratings === 'object' ? s.ratings : {})
       .filter(([k, r]) => k.split('|').length === 3 && r && (r.v === 1 || r.v === -1)));
     if (!T[s.lang]) s.lang = 'vi';
@@ -1329,7 +1422,7 @@ function dealGame() {
     lang: S.lang, options: { hideRoles: S.hideRoles, mustKillWhite: S.mustKillWhite }
   });
   S.game.pairKey = pick.key;
-  if (S.challenge && Math.random() < 0.5) S.game.challenge = { id: drawCard(), open: false };
+  if (S.dare !== 'off') Object.assign(S.game, { dare: S.dare, cards: {} });
   S.dealIndex = 0;
   S.revealId = null;
   S.guessResult = null;
@@ -1355,24 +1448,45 @@ function undo() {
 
 /* ---------- challenge cards ---------- */
 
-const cards = () => globalThis.CHALLENGES.filter(c => !c.adult || (S.adult && !FAMILY));
-function drawCard(not) {
-  let pool = cards().filter(c => !S.usedCards.includes(c.id) && c.id !== not);
-  if (!pool.length) { S.usedCards = []; pool = cards().filter(c => c.id !== not); }
-  const id = pool[Math.floor(Math.random() * pool.length)].id;
+/* Own cards show only in the language they were written in, like own words. */
+const allCards = () => [
+  ...S.myCards.filter(c => c.lang === S.lang).map(c => ({ ...c, own: true })),
+  ...globalThis.CHALLENGES.filter(c => !c.adult || (S.adult && !FAMILY)).map(c => ({ id: c.id, adult: c.adult, title: c[S.lang][0], text: c[S.lang][1] }))
+];
+const deck = mode => allCards().filter(c => mode !== 'pick' || S.picked.includes(c.id));
+
+/* No repeats until the deck is used up, and never the same card twice in a row unless it is the only one. */
+function drawCard(mode, not) {
+  const all = deck(mode);
+  let left = all.filter(c => !S.usedCards.includes(c.id) && c.id !== not);
+  if (!left.length) {
+    S.usedCards = S.usedCards.filter(id => !all.some(c => c.id === id));
+    left = all.length > 1 ? all.filter(c => c.id !== not) : all;
+  }
+  if (!left.length) return null;
+  const { id } = left[Math.floor(Math.random() * left.length)];
   S.usedCards.push(id);
   return id;
 }
-function dareCard(g) {
-  const card = g.challenge && globalThis.CHALLENGES.find(c => c.id === g.challenge.id);
+/* Cards are kept per number of votes, so undoing a vote brings back the card that was on the table. */
+function dareCard() {
+  const { dare, cards: drawn, history: votes } = S.game;
+  if (!dare || !drawn) return null;
+  const round = dare === 'round' ? votes.length : 0;
+  const put = card => { S.game = { ...S.game, cards: { ...S.game.cards, [round]: card } }; save(); };
+  if (drawn[round] === undefined) {
+    const id = drawCard(dare, round && drawn[round - 1] ? drawn[round - 1].id : null);
+    put(id && { id, open: dare === 'pick' && deck(dare).length === 1 }); // the only chosen card is no surprise
+  }
+  const now = S.game.cards[round];
+  const card = now && allCards().find(c => c.id === now.id);
   if (!card) return null;
-  const set = challenge => { S.game = { ...S.game, challenge }; save(); render(); };
-  if (!g.challenge.open) return h('button', { type: 'button', class: 'dare cardback noselect', onclick: () => set({ id: card.id, open: true }) },
-    h('span', { class: 'plate' }, h('b', null, L.dare), h('small', null, L.dareFlip)));
-  const [title, text] = card[S.lang];
+  const set = next => { put(next); render(); };
+  if (!now.open) return h('button', { type: 'button', class: 'dare cardback noselect', onclick: () => set({ id: card.id, open: true }) },
+    h('span', { class: 'plate' }, h('b', null, round ? L.dareNew : L.dare), h('small', null, L.dareFlip)));
   return h('div', { class: 'dare open', role: 'status' },
-    h('div', null, h('b', null, title), h('p', null, text)),
-    iconBtn('swap', L.dareSwap, () => set({ id: drawCard(card.id), open: true })),
+    h('div', null, h('b', null, card.title), h('p', null, card.text)),
+    deck(dare).length > 1 && iconBtn('swap', L.dareSwap, () => set({ id: drawCard(dare, card.id), open: true })),
     iconBtn('x', L.dareDrop, () => set(null)));
 }
 
@@ -1447,7 +1561,7 @@ function render() {
   const screen = view === 'rules' ? 'rules' : !g ? (view || 'setup') : g.phase === 'deal' ? 'deal' : S.revealId != null ? 'reveal'
     : S.guessResult != null ? 'guessed' : g.phase === 'guess' ? 'guess' : g.phase === 'over' ? 'result' : 'play';
   app.dataset.screen = screen;
-  app.replaceChildren(...{ setup, words, rules, deal, play, reveal, guess, guessed, result }[screen]());
+  app.replaceChildren(...{ setup, words, rules, deal, play, reveal, guess, guessed, result, cards }[screen]());
   window.scrollTo(0, 0);
   fitAll();
   wake();
@@ -1491,6 +1605,8 @@ function setup() {
   const catsBox = h('div');
   const catsNow = h('span', { class: 'foldvalue' });
   const scoresBox = h('div');
+  const dareBox = h('div');
+  const dareNow = h('span', { class: 'foldvalue' });
   const startErr = h('p', { class: 'msg', role: 'status' });
   const startBtn = btn(L.deal, 'primary big', () => {
     if (clean(input.value)) { addName(); if (input.value) return; } // a name typed but not added yet
@@ -1587,6 +1703,21 @@ function setup() {
         confirmBox(L.resetTitle, L.resetBody, L.resetScores, L.cancel, () => { S.scores = {}; save(); drawScores(); }))]));
   }
 
+  function drawDare() {
+    const n = deck('pick').length;
+    dareNow.textContent = S.dare === 'pick' ? L.pickValue(n) : L.dareModes[S.dare][0];
+    dareBox.replaceChildren(
+      h('div', { role: 'radiogroup', 'aria-label': L.dare }, Object.entries(L.dareModes).map(([mode, [label, note]]) =>
+        h('button', { type: 'button', role: 'radio', class: 'tick radio', 'data-mode': mode, 'aria-checked': String(S.dare === mode), onclick: () => {
+          S.dare = mode;
+          save();
+          if (mode === 'pick' && !n) return openView('cards');
+          drawDare();
+          dareBox.querySelector(`[data-mode="${mode}"]`).focus({ preventScroll: true });
+        } }, h('span', { class: 'box' }), h('span', null, h('b', null, label), h('small', null, note))))),
+      ...(S.dare === 'pick' ? [btn([icon('card'), L.pickBtn(n)], 'wide pickcards', () => openView('cards'))] : []));
+  }
+
   function drawStart() {
     const err = rolesError() || (visibleCats().length ? null : L.noCats);
     startBtn.disabled = !!err;
@@ -1595,12 +1726,12 @@ function setup() {
 
   const option = (label, note, key) => toggle(label, note, S[key], set => { S[key] = !S[key]; set(S[key]); save(); });
   const adultSwitch = !FAMILY && toggle(L.adult, L.adultNote, S.adult, set => {
-    const apply = v => { S.adult = v; set(v); save(); drawCats(); drawStart(); };
+    const apply = v => { S.adult = v; set(v); save(); drawCats(); drawDare(); drawStart(); };
     if (S.adult) apply(false);
     else confirmBox(L.adultTitle, L.adultBody, L.adultOk, L.cancel, () => apply(true));
   });
 
-  drawNames(); drawRoles(); drawCats(); drawScores(); drawStart();
+  drawNames(); drawRoles(); drawCats(); drawDare(); drawScores(); drawStart();
   onEnter(input, addName);
 
   const dark = S.theme === 'dark';
@@ -1622,8 +1753,8 @@ function setup() {
           rolesBox),
         fold('cats', L.cats, catsNow, [catsBox, adultSwitch, btn([icon('pencil'), L.mine], 'wide mine', openWords)]),
         h('section', null, h('h2', null, L.options),
-          option(L.hide, L.hideNote, 'hideRoles'), option(L.kill, L.killNote, 'mustKillWhite'),
-          option(L.dare, L.dareNote, 'challenge')),
+          option(L.hide, L.hideNote, 'hideRoles'), option(L.kill, L.killNote, 'mustKillWhite')),
+        fold('dare', L.dare, dareNow, [dareBox]),
         scoresBox)),
     h('footer', { class: 'bar' }, startErr, startBtn)
   ];
@@ -1634,8 +1765,9 @@ function setup() {
 function pushWords() {
   try { history.pushState({ uc: 'words' }, ''); } catch (e) { /* file or sandbox */ }
 }
-function openWords() {
-  view = 'words';
+const openWords = () => openView('words');
+function openView(name) {
+  view = name;
   pushWords();
   render();
 }
@@ -1787,6 +1919,75 @@ function words() {
   ];
 }
 
+/* ---------- choosing challenge cards ---------- */
+
+function cards() {
+  const hint = h('p', { class: 'hint', role: 'status' });
+  const list = h('ul', { class: 'cardlist' });
+  const area = h('textarea', { class: 'field pastebox', rows: '4', 'aria-label': L.cardArea, placeholder: L.cardExample, autocomplete: 'off', spellcheck: 'false' });
+  const report = h('div', { role: 'status' });
+  const promptNote = h('p', { class: 'note', role: 'status' });
+  const promptFallback = h('div');
+  const own = h('section', null,
+    h('h2', null, L.ownCards),
+    h('p', { class: 'hint' }, L.cardFormat),
+    h('pre', { class: 'example' }, L.cardExample),
+    area,
+    h('div', { class: 'stack addrow' }, btn(L.addCard, 'primary', add),
+      btn(L.cardAI, 'wide', () => copyText(P.cardPrompt({ lang: S.lang, adult: S.adult && !FAMILY }), promptNote, promptFallback, L.copied))),
+    report, promptNote, promptFallback);
+
+  function pick(ids) { S.picked = ids; save(); draw(); }
+  function draw() {
+    const all = allCards();
+    hint.textContent = L.pickHint(deck('pick').length);
+    list.replaceChildren(...all.map(c => {
+      const on = S.picked.includes(c.id);
+      return h('li', null,
+        h('button', { type: 'button', role: 'checkbox', class: 'tick', 'data-card': c.id, 'aria-checked': String(on), onclick: () => {
+          pick(on ? S.picked.filter(x => x !== c.id) : [...S.picked, c.id]);
+          list.querySelector(`[data-card="${c.id}"]`).focus({ preventScroll: true });
+        } }, h('span', { class: 'box' }), h('span', null, h('b', null, c.title, c.adult && h('i', null, '18+')), h('small', null, c.text))),
+        c.own && iconBtn('x', L.delCard(c.title), () => confirmBox(L.delCardTitle(c.title), L.delCardBody, L.del, L.cancel, () => {
+          S.myCards = S.myCards.filter(x => x.id !== c.id);
+          S.usedCards = S.usedCards.filter(id => id !== c.id);
+          pick(S.picked.filter(id => id !== c.id));
+        })));
+    }));
+  }
+  function add() {
+    const { cards: found, errors } = P.parseCards(area.value);
+    const key = c => c.title.toLocaleLowerCase();
+    const have = new Set(S.myCards.filter(c => c.lang === S.lang).map(key));
+    const fresh = found.filter(c => !have.has(key(c)) && have.add(key(c)))
+      .map((c, i) => ({ id: `my-${Date.now().toString(36)}-${i}`, lang: S.lang, ...c }));
+    const lines = [];
+    if (found.length) {
+      S.myCards = [...S.myCards, ...fresh];
+      area.value = '';
+      pick([...S.picked, ...fresh.map(c => c.id)]);
+      lines.push(h('p', { class: 'note' }, L.cardsAdded(fresh.length, found.length - fresh.length)));
+      if (!storageOK) lines.push(h('p', { class: 'msg' }, L.noStore));
+    }
+    if (errors.length || !found.length) lines.push(h('p', { class: 'msg' }, errors.length ? L.badLines : L.cardFormat),
+      h('ul', { class: 'badlines' }, errors.map(e => h('li', null, h('b', null, L.line(e.line, L.cardWhy[e.code])), h('code', null, e.text)))));
+    report.replaceChildren(...lines);
+    report.scrollIntoView({ block: 'nearest' });
+  }
+  draw();
+
+  return [
+    h('header', { class: 'top' }, iconBtn('back', L.back, closeWords), h('h1', null, L.pickTitle)),
+    hint,
+    h('div', { class: 'cardtools' },
+      btn(L.all, 'small', () => pick([...new Set([...S.picked, ...allCards().map(c => c.id)])])),
+      btn(L.noneBtn, 'small', () => pick([])),
+      btn(L.addCard, 'small', () => { own.scrollIntoView({ block: 'start' }); area.focus({ preventScroll: true }); })),
+    list, own,
+    h('footer', { class: 'bar' }, btn(L.done, 'primary big', closeWords))
+  ];
+}
+
 /* ---------- deal ---------- */
 
 function deal() {
@@ -1872,7 +2073,7 @@ function play() {
     h('div', { class: 'starter' },
       h('p', null, h('strong', { class: 'display' }, starter.name), ' ', h('span', null, L.starter)),
       h('small', null, L.clockwise)),
-    ...[dareCard(g)].filter(Boolean),
+    ...[dareCard()].filter(Boolean),
     h('p', { class: 'counts' }, h('span', null, L.alive),
       counts(g).map(([r, n]) => h('b', { class: `role-${r}` }, icon(r), `${n} ${(n === 1 ? L : L.plural)[r]}`))),
     h('ul', { class: 'grid' }, g.players.map(p =>
