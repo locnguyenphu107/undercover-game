@@ -24,9 +24,11 @@ Everyone gets a secret word. **Civilians** share one word, **Impostors** have a 
 ## Features
 
 - 3 to 30 players, with suggested roles for every group size.
-- 685 word pairs in 24 categories, in Vietnamese and English. 18+ categories are off by default and ask before turning on.
+- 789 word pairs in 28 categories, in Vietnamese and English. 18+ categories are off by default and ask before turning on.
 - Hidden roles: Civilians and Impostors do not know which side they are on.
 - Add your own words, or copy a prompt, ask any AI and paste the answer.
+- A scoreboard that adds itself up: Civilians +2, Impostors +3, Mr. White +4.
+- "Odd twins" pairs for a change of pace: unrelated things that share a few traits (Jellyfish / Plastic bag).
 - Undo a wrong vote. Reloading the page keeps the current game.
 - No account, no ads, no tracking. Player names and your own words stay on your phone.
 
@@ -63,7 +65,7 @@ python3 -m http.server 8000   # open http://localhost:8000
 This game was made in conversation with [Claude Code](https://claude.com/claude-code). A person brought the idea, chose the rules and reviewed the art and word lists; the AI wrote the code, drew the art and ran the tests.
 
 - Suggested roles come from a simulation, with assumptions about how people vote.
-- The rules have 92 automated tests. Over 300 random games were played by script through the real interface, looking for wrong winners and leaked words.
+- The rules have 93 automated tests. Over 300 random games were played by script through the real interface, looking for wrong winners and leaked words.
 - Tested in desktop Chrome at phone sizes. If something breaks on a real phone, please open an [issue](https://github.com/locnguyenphu107/undercover-game/issues).
 
 The rules are based on the party game Undercover (also known as Mr. White). This is a personal project and is not affiliated with any app of the same name.
